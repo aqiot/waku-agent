@@ -41,7 +41,9 @@ def should_retrieve(
     try:
         response = client.messages.create(
             model=small_model,
-            max_tokens=100,
+            # headroom for reasoning models: their thinking shares this budget,
+            # so 100 tokens can truncate the JSON mid-answer (gate fails open)
+            max_tokens=512,
             messages=[{"role": "user", "content": GATE_PROMPT.format(message=message)}],
         )
         text = "".join(b.text for b in response.content if b.type == "text")
