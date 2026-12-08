@@ -6,7 +6,7 @@ and (b) worse: irrelevant memories bias the answer ("over-interpretation").
 
 So before touching any store, a cheap fast model answers one question:
     does THIS message need the user's memory?
-"what's 2+2" → no. "when am I meeting Alex?" → yes, and here's the search query.
+"what's 2+2" → no. "when am I meeting Sasha?" → yes, and here's the search query.
 
 Cost: one small-model call (~a few hundred tokens). Payoff: retrieval only
 when it helps. This is the same judge pattern as LLM-as-judge in evals —

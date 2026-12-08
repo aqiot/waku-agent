@@ -5,8 +5,8 @@ summarizer after every message is wasteful and noisy; batching N exchanges
 gives the summarizer enough context to extract facts worth keeping.
 
 A cheap model reads the unconsolidated chat log and produces:
-  - facts   → semantic memory ("Alex prefers morning meetings")
-  - episode → episodic memory ("2026-07-10: planned the Acme demo with Alex")
+  - facts   → semantic memory ("Sasha prefers morning meetings")
+  - episode → episodic memory ("2026-07-10: planned the Acme demo with Sasha")
 """
 
 from __future__ import annotations

@@ -11,7 +11,7 @@ this is the same table. Run sql/init_supabase.sql on a fresh project, then:
     OPENAI_API_KEY=...   # embeddings only (text-embedding-3-small, 1536d)
 
 When is this worth it over FTS5? When phrasing diverges from wording:
-"my business partner" should find "Alex is my cofounder". Keywords can't;
+"my business partner" should find "Sasha is my cofounder". Keywords can't;
 vectors can. For a few hundred personal facts, both are instant.
 """
 

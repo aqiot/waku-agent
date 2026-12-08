@@ -1,6 +1,6 @@
 """save_note — writes a durable fact into semantic memory, on request.
 
-This is the *explicit* memory path ("remember that Alex prefers mornings").
+This is the *explicit* memory path ("remember that Sasha prefers mornings").
 The *implicit* path is consolidation (waku/memory/consolidation.py), which
 distills facts out of chat history without being asked.
 """
@@ -31,7 +31,7 @@ def make_tool(conn: sqlite3.Connection) -> Tool:
         input_schema={
             "type": "object",
             "properties": {
-                "subject": {"type": "string", "description": "Who/what this is about, e.g. 'alex' or 'acme-project'"},
+                "subject": {"type": "string", "description": "Who/what this is about, e.g. 'sasha' or 'acme-project'"},
                 "content": {"type": "string", "description": "The fact, one sentence"},
             },
             "required": ["subject", "content"],

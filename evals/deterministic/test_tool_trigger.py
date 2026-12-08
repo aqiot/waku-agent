@@ -32,17 +32,17 @@ DATASET = [
 def test_create_event_writes_db_and_ics(tmp_path):
     gate = response([text_block('{"retrieve": false, "query": "", "reason": "test"}')])
     turn = [
-        response([tool_block("create_event", {"title": "Coffee with Alex", "start": "2026-07-14T09:00"})], "tool_use"),
+        response([tool_block("create_event", {"title": "Coffee with Sasha", "start": "2026-07-14T09:00"})], "tool_use"),
         response([text_block("Booked!")]),
     ]
     app = make_waku(tmp_path / "home", client=ScriptedClient([gate] + turn))
-    result = app.respond("coffee with alex tuesday 9am")
+    result = app.respond("coffee with sasha tuesday 9am")
 
     assert [c["tool"] for c in result.tool_calls] == ["create_event"]
     row = app.conn.execute("SELECT title, start FROM calendar_events").fetchone()
-    assert row["title"] == "Coffee with Alex"
+    assert row["title"] == "Coffee with Sasha"
     assert row["start"] == "2026-07-14T09:00"
-    assert "SUMMARY:Coffee with Alex" in (tmp_path / "home" / "calendar.ics").read_text()
+    assert "SUMMARY:Coffee with Sasha" in (tmp_path / "home" / "calendar.ics").read_text()
 
 
 def test_create_event_is_idempotent(tmp_path):

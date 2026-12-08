@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS calendar_events (
 -- Semantic memory: durable facts about you, your people, your projects.
 CREATE TABLE IF NOT EXISTS facts (
     id INTEGER PRIMARY KEY,
-    subject TEXT NOT NULL,         -- who/what the fact is about, e.g. 'alex'
+    subject TEXT NOT NULL,         -- who/what the fact is about, e.g. 'sasha'
     content TEXT NOT NULL,         -- the fact itself
     source TEXT DEFAULT 'user',    -- 'user' (told directly) or 'consolidation'
     created_at TEXT DEFAULT (datetime('now'))
