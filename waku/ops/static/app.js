@@ -65,7 +65,7 @@ function editFact(id){
   const cell = row.querySelector(".fc"); const cur = cell.textContent;
   cell.innerHTML = `<textarea class="editor" id="ef-${id}">${cur.replace(/</g,"&lt;")}</textarea>`;
   const act = row.lastElementChild;
-  act.innerHTML = `<a class="reveal" onclick="saveFact(${id})">save</a> · <a class="reveal" onclick="editing=false;refresh()">cancel</a>`;
+  act.innerHTML = `<a class="reveal" onclick="saveFact(${id})">сохранить</a> · <a class="reveal" onclick="editing=false;refresh()">отмена</a>`;
   document.getElementById("ef-"+id).focus();
 }
 async function saveFact(id){
@@ -74,7 +74,7 @@ async function saveFact(id){
   editing = false; refresh();
 }
 async function delMem(action, id){
-  if(!confirm("Delete this from memory?")) return;
+  if(!confirm("Удалить это из памяти?")) return;
   await postJSON("/api/memory", {action, id});
   refresh();
 }
@@ -83,13 +83,13 @@ function dirty(btnId){ editing = true; const b = document.getElementById(btnId);
 async function saveSoul(){
   const v = document.getElementById("soul").value;
   const r = await postJSON("/api/memory", {action:"save_soul", content:v});
-  document.getElementById("soul-msg").textContent = r.error ? ("Error: "+r.error) : "Saved — live next turn.";
+  document.getElementById("soul-msg").textContent = r.error ? ("Ошибка: "+r.error) : "Сохранено — применится со следующего хода.";
   if (!r.error){ const b=document.getElementById("soul-save"); if(b) b.disabled=true; editing=false; }
 }
 async function saveSkill(i){
   const ta = document.getElementById("sk-"+i);
   const r = await postJSON("/api/memory", {action:"save_skill", path:ta.dataset.path, content:ta.value});
-  document.getElementById("skmsg-"+i).textContent = r.error ? ("Error: "+r.error) : "Saved — live next turn.";
+  document.getElementById("skmsg-"+i).textContent = r.error ? ("Ошибка: "+r.error) : "Сохранено — применится со следующего хода.";
   if (!r.error){ const b=document.getElementById("sksave-"+i); if(b) b.disabled=true; editing=false; }
 }
 async function saveSettings(){
@@ -97,9 +97,9 @@ async function saveSettings(){
   const model = document.getElementById("set-model").value.trim();
   const keys = {};
   document.querySelectorAll("[data-key]").forEach(i => { if(i.value.trim()) keys[i.dataset.key] = i.value.trim(); });
-  document.getElementById("set-msg").textContent = "switching…";
+  document.getElementById("set-msg").textContent = "переключаю…";
   const r = await postJSON("/api/settings", {provider, model, keys});
-  document.getElementById("set-msg").textContent = r.error ? ("Error: "+r.error) : "Switched to "+r.provider+" — live now.";
+  document.getElementById("set-msg").textContent = r.error ? ("Ошибка: "+r.error) : "Переключено на "+r.provider+" — уже активно.";
   if(!r.error) refresh();
 }
 function markEditing(){ editing = true; }
@@ -115,7 +115,7 @@ const gateBadge = g => !g ? "" :
 const toolRow = x => `<div class="tool ${x.status}">
   <div class="tool-head"><span class="dot ${x.status}"></span><code>${esc(x.tool)}</code>
     <span style="color:var(--ink2)">${esc(x.summary)}</span></div>
-  <details><summary>args &amp; raw output</summary>
+  <details><summary>аргументы и сырой вывод</summary>
     <pre>${esc(x.tool)}(${esc(JSON.stringify(x.args,null,1))})\n\n${esc(x.output)}</pre>
   </details>
 </div>`;
@@ -125,17 +125,17 @@ const turnCard = t => `<div class="card">
   <div class="meta" style="margin-top:4px">${gateBadge(t.gate)}</div>
   ${(t.tools||[]).map(toolRow).join("")}
   <div class="r">${renderMarkdown(t.reply)}</div>
-  <div class="meta">${esc((t.ts||"").replace("T"," ").slice(0,19))} · ${secs(t.latency_ms)} · ${t.iterations??"?"} iter · ${money(t.cost||0)}${t.consolidation?` · consolidated ${t.consolidation.new_facts} fact(s)`:""}</div>
+  <div class="meta">${esc((t.ts||"").replace("T"," ").slice(0,19))} · ${secs(t.latency_ms)} · итер.: ${t.iterations??"?"} · ${money(t.cost||0)}${t.consolidation?` · консолидировано фактов: ${t.consolidation.new_facts}`:""}</div>
 </div>`;
 
 const table = (heads, rows) => rows.length
   ? `<div class="card" style="padding:4px 8px"><table><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`
-  : `<div class="card empty">nothing here yet</div>`;
+  : `<div class="card empty">пока пусто</div>`;
 
 const gateSplit = s => {
   if (!(s.gate_skips + s.gate_retrieves))
     return `<div class="splitbar"><div class="seg-skip" style="width:100%;opacity:.35"></div></div>
-      <div class="meta" style="margin-top:6px">no turns yet — send a message and the gate starts deciding</div>`;
+      <div class="meta" style="margin-top:6px">ходов пока нет — отправьте сообщение, и gate начнёт принимать решения</div>`;
   const tot = s.gate_skips + s.gate_retrieves;
   const skipPct = Math.round(s.gate_skips/tot*100), retPct = 100-skipPct;
   // only label a segment when it's wide enough to fit the text — otherwise a
@@ -145,17 +145,17 @@ const gateSplit = s => {
   return `<div class="splitbar">
     ${seg("seg-skip", s.gate_skips, "skipped", skipPct)}
     ${seg("seg-ret", s.gate_retrieves, "retrieved", retPct)}
-  </div><div class="meta" style="margin-top:6px">the retrieval gate skipped memory on ${skipPct}% of turns — that's latency and bias saved</div>`;
+  </div><div class="meta" style="margin-top:6px">retrieval gate пропустил память в ${skipPct}% ходов — это сэкономленные задержка и смещение</div>`;
 };
 
 // --- Chat gateway: type here, watch the harness run (turns kept in memory)
 const CHAT = [];
 const chatTurnCard = t => `<div class="card">
-  ${t.gate?`<div class="stages"><span class="stage done">gate · ${esc(t.gate.decision)}</span>${(t.tools||[]).map(x=>`<span class="stage done">tool · ${esc(x.tool)}</span>`).join("")}<span class="stage done">reply</span></div>
+  ${t.gate?`<div class="stages"><span class="stage done">gate · ${esc(t.gate.decision)}</span>${(t.tools||[]).map(x=>`<span class="stage done">tool · ${esc(x.tool)}</span>`).join("")}<span class="stage done">ответ</span></div>
     <div class="meta" style="margin:0 0 6px">${esc(t.gate.reason||"")}</div>`:""}
   ${(t.tools||[]).map(toolRow).join("")}
   <div class="r" style="margin-top:8px">${renderMarkdown(t.reply)}</div>
-  <div class="meta">${secs(t.latency_ms)} · ${t.iterations??"?"} iter${t.consolidation?` · consolidated ${t.consolidation.new_facts} fact(s)`:""}</div>
+  <div class="meta">${secs(t.latency_ms)} · итер.: ${t.iterations??"?"}${t.consolidation?` · консолидировано фактов: ${t.consolidation.new_facts}`:""}</div>
 </div>`;
 
 // While a turn runs we stream it live: stages light up as the harness reaches
@@ -164,13 +164,13 @@ const streamingCard = m => `<div class="card">
   <div class="stages">
     <span class="stage ${m.gate?"done":"on"}">gate${m.gate?` · ${esc(m.gate.decision)}`:""}</span>
     ${(m.tools||[]).map(x=>`<span class="stage done">tool · ${esc(x.tool)}</span>`).join("")}
-    <span class="stage ${m.stream?"on":""}">reply</span>
+    <span class="stage ${m.stream?"on":""}">ответ</span>
   </div>
   ${m.gate&&m.gate.reason?`<div class="meta" style="margin:0 0 6px">${esc(m.gate.reason)}</div>`:""}
   ${(m.tools||[]).map(toolRow).join("")}
   ${m.stream
      ? `<div class="r" style="margin-top:8px">${renderMarkdown(m.stream)}<span class="caret"></span></div>`
-     : `<div class="meta" style="margin:0">thinking&hellip;</div>`}
+     : `<div class="meta" style="margin:0">думаю&hellip;</div>`}
 </div>`;
 
 // Messages loaded from history (a switched/opened conversation) have no live
@@ -181,7 +181,7 @@ const historicalCard = m => `<div class="card"><div class="r">${renderMarkdown(s
 
 function renderChatLog(){
   if (!CHAT.length)
-    return `<div class="empty" style="padding:6px 2px">Message Waku here from any tab. Open Overview to watch it flow through the harness, or the Gateway tab to see every channel's messages together.</div>`;
+    return `<div class="empty" style="padding:6px 2px">Напишите Waku здесь с любой вкладки. Откройте «Обзор», чтобы посмотреть, как сообщение проходит через harness, или вкладку Gateway, чтобы увидеть сообщения всех каналов вместе.</div>`;
   return CHAT.map(m => m.role==="user"
       ? `<div class="bubble">${esc(m.text)}</div>`
       : m.pending ? streamingCard(m)
@@ -209,7 +209,7 @@ function applyStreamEvent(pending, ev){
     pending.stream = "";   // a new assistant turn begins after the tool result
   } else if (ev.kind === "done"){
     pending.pending = false; pending.stream = "";
-    if (ev.error) pending.reply = "Error: " + ev.error;
+    if (ev.error) pending.reply = "Ошибка: " + ev.error;
     else Object.assign(pending, ev);   // reply, tools, gate, iterations, latency_ms, consolidation
   }
 }
@@ -240,7 +240,7 @@ async function sendChat(fromInput){
         syncChatLogs();
       }
     }
-  } catch(e){ Object.assign(pending, {pending:false, reply:"Error: "+e}); }
+  } catch(e){ Object.assign(pending, {pending:false, reply:"Ошибка: "+e}); }
   if (pending.pending) pending.pending = false;   // stream ended without a 'done'
   syncChatLogs();
   input.focus();
@@ -281,70 +281,73 @@ function archSVG(d){
     <!-- HARNESS container: everything runs on your laptop, including the
          offline LLM Ops loop (tinted sub-panel) -->
     <rect class="container" x="12" y="20" width="1020" height="628" rx="16"/>
-    ${lbl(32,48,"HARNESS — runs on your laptop · the turn inside is ephemeral")}
+    ${lbl(32,40,"HARNESS — работает на вашем ноутбуке · ход внутри эфемерен")}
 
-    <!-- the turn: gateway → working memory → loop → reply -->
-    ${box(32,72,128,56,"Gateway","cli · voice · web","chat","","gateway")}
-    ${flow("M160 100 L192 100","","e-gw-wm")}
-    ${box(192,72,144,56,"Working memory","assembled per turn","memory/overview","","wm")}
+    <!-- the turn: gateway → working memory → loop → reply. The row sits below
+         the container title so the title, the next-turn arc and the loop box
+         each get their own band instead of sharing one line. -->
+    ${box(32,88,128,56,"Gateway","cli · голос · web","chat","","gateway")}
+    ${flow("M160 116 L192 116","","e-gw-wm")}
+    ${box(192,88,144,56,"Рабочая память","собирается на ход","memory/overview","","wm")}
 
-    <rect class="loopbox" x="370" y="56" width="168" height="166" rx="12"/>
-    ${lbl(384,48,"LOOP")}
-    ${box(384,72,140,50,"LLM agent","reason","loop","","llm")}
-    ${box(384,152,140,52,"Tools","create_event…","tools","","tools")}
-    ${flow("M448 122 L448 152")}${flow("M470 152 L470 122")}
-    ${flowLbl(456,141,"act")}
-    ${flow("M336 100 L370 100","","e-wm-loop")}
-    ${flow("M538 100 L558 106")}${flowLbl(542,93,"reply")}
-    ${box(558,84,104,52,"Reply","→ back to you","loop","","reply")}
-    <!-- reply loops back to the gateway (next turn), arced well clear of the loop -->
-    <path class="flow" data-edge="e-reply-gw" d="M610 84 C610 28 360 28 96 66" marker-end="url(#arr)"/>
-    ${flowLbl(376,24,"next turn")}
+    <rect class="loopbox" x="370" y="60" width="168" height="172" rx="12"/>
+    ${lbl(384,76,"LOOP")}
+    ${box(384,88,140,50,"LLM-агент","рассуждает","loop","","llm")}
+    ${box(384,168,140,52,"Инструменты","create_event…","tools","","tools")}
+    ${flow("M444 138 L444 168")}${flow("M474 168 L474 138")}
+    ${flowLbl(459,157,"действие","middle")}
+    ${flow("M336 116 L370 116","","e-wm-loop")}
+    ${flow("M538 116 L574 122")}${flowLbl(556,110,"ответ","middle")}
+    ${box(574,100,104,52,"Ответ","→ обратно к вам","loop","","reply")}
+    <!-- reply loops back to the gateway (next turn), arced between the
+         container title and the loop box -->
+    <path class="flow" data-edge="e-reply-gw" d="M626 100 C626 26 380 30 96 88" marker-end="url(#arr)"/>
+    ${flowLbl(300,74,"следующий ход","middle")}
     <!-- every turn is saved for consolidation: down a clear right lane,
          then left into the consolidation box -->
-    <path class="flow dash" data-edge="e-reply-save" d="M650 136 C660 150 660 200 660 600 L614 600" marker-end="url(#arr)"/>
-    ${flowLbl(668,214,"save chats",'start')}
+    <path class="flow dash" data-edge="e-reply-save" d="M644 152 C660 156 660 200 660 600 L614 600" marker-end="url(#arr)"/>
+    ${flowLbl(668,214,"сохранение чатов",'start')}
 
     <!-- retrieval gate feeding working memory (the hero) -->
     <path class="gate node" data-node="gate" onclick="location.hash='memory/overview'" d="M264 250 L340 296 L264 342 L188 296 Z"/>
     <text class="nt" x="264" y="292" text-anchor="middle" style="pointer-events:none">Retrieval gate</text>
     <text class="ns" x="264" y="310" text-anchor="middle" style="pointer-events:none">${s.gate_skips} skip · ${s.gate_retrieves} retrieve</text>
-    ${flow("M264 250 L264 128","dash","e-gate-wm")}${flowLbl(274,196,"only if needed")}
+    ${flow("M264 250 L264 144","dash","e-gate-wm")}${flowLbl(274,196,"только если нужно")}
 
     <!-- MEMORY: grouped section with a direct link from the gate to each pillar -->
-    ${lbl(40,404,"MEMORY — three pillars")}
+    ${lbl(40,404,"ПАМЯТЬ — три опоры")}
     <rect class="memgroup" x="28" y="414" width="600" height="128" rx="12"/>
     ${flow("M148 452 L246 336","dash","e-gate-proc")}
     ${flow("M340 452 L272 344","dash","e-gate-sem")}
     ${flow("M542 452 L286 338","dash","e-gate-epi")}
-    ${flowLbl(356,392,"the gate reads all three",'middle')}
-    ${box(44,452,208,72,"Procedural","how to act · SKILL.md · "+d.skills.length+" skill(s)","memory/skills","","procedural")}
-    ${box(264,452,204,72,"Semantic · FTS5","durable facts · "+d.facts.length+" facts","memory/semantic","","semantic")}
-    ${box(480,452,132,72,"Episodic",d.episodes.length+" episodes","memory/episodic","","episodic")}
+    ${flowLbl(414,384,"gate читает все три")}
+    ${box(44,452,208,72,"Процедурная","как действовать · SKILL.md · навыков: "+d.skills.length,"memory/skills","","procedural")}
+    ${box(264,452,204,72,"Семантическая · FTS5","устойчивые факты · фактов: "+d.facts.length,"memory/semantic","","semantic")}
+    ${box(480,452,132,72,"Эпизодическая","эпизодов: "+d.episodes.length,"memory/episodic","","episodic")}
 
     <!-- consolidation writes back into memory -->
-    ${box(44,576,568,52,"Consolidation · every "+d.consolidate_every+" exchanges",d.chat_pending+"/"+d.consolidate_every*2+" queued → distilled into facts","memory/consolidation","","consolidation")}
-    ${flow("M340 576 L340 528","","e-consol-sem")}${flowLbl(350,560,"distill")}
+    ${box(44,576,568,52,"Консолидация · каждые обменов: "+d.consolidate_every,"в очереди: "+d.chat_pending+"/"+d.consolidate_every*2+" → дистиллируются в факты","memory/consolidation","","consolidation")}
+    ${flow("M340 576 L340 528","","e-consol-sem")}${flowLbl(350,560,"дистилляция")}
 
     <!-- LLM OPS: the offline improvement loop — inside the harness (it all
          runs on the laptop) but a distinct tinted sub-panel -->
     <rect class="container ops" x="736" y="40" width="280" height="372" rx="14"/>
-    ${lbl(752,64,"LLM OPS — offline improvement loop")}
-    ${flowLbl(752,80,"observes each run · improves the agent",'start')}
+    ${lbl(752,64,"LLM OPS — офлайн-цикл улучшений")}
+    ${flowLbl(752,80,"наблюдает за каждым запуском · улучшает агента",'start')}
     <!-- every turn crosses the gap to feed the trace -->
-    <path class="flow" data-edge="e-reply-trace" d="M660 104 C700 100 726 100 752 106" marker-end="url(#arr)"/>
-    ${flowLbl(688,96,"each turn")}
-    ${box(752,92,250,50,"Trace",s.trace_files+" file(s) · always on","ops","","trace")}
+    <path class="flow" data-edge="e-reply-trace" d="M678 122 C704 120 728 118 752 118" marker-end="url(#arr)"/>
+    ${flowLbl(686,112,"каждый ход")}
+    ${box(752,92,250,50,"Trace","файлов: "+s.trace_files+" · всегда включён","ops","","trace")}
     ${flow("M878 142 L878 156")}
     ${box(752,156,250,50,"Eval","deterministic + judge","ops")}
     ${flow("M878 206 L878 220")}
-    ${box(752,220,250,50,"Release gate",d.eval_report?"det "+d.eval_report.deterministic+" · judge "+d.eval_report.judge:"run make gate","ops")}
+    ${box(752,220,250,50,"Release gate",d.eval_report?"det "+d.eval_report.deterministic+" · judge "+d.eval_report.judge:"запустите make gate","ops")}
     ${flow("M878 270 L878 284")}
-    ${box(752,284,250,50,"Release","new prompt · model · config","ops")}
+    ${box(752,284,250,50,"Release","новый промпт · модель · конфиг","ops")}
     <!-- feedback: Release improves the Harness — a short arrow across the gap,
          so the outer loop closes without a long wrap crowding the margins -->
     <path class="flow dash" d="M752 312 C712 324 698 352 676 358" marker-end="url(#arr)"/>
-    ${flowLbl(596,346,"improved prompt + config",'end')}
+    ${flowLbl(596,346,"улучшенные промпт + конфиг",'end')}
   </svg></div>`;
 }
 
@@ -360,19 +363,19 @@ function subtabBar(view, tabs, active){
 // A raw SQLite table, scrollable, with the column names AS the (indigo) sticky
 // headers so the schema lines up over its data instead of floating above it.
 function dbTable(t){
-  if (!t.sample.length) return `<div class="card empty">empty — no rows yet</div>`;
+  if (!t.sample.length) return `<div class="card empty">пусто — строк пока нет</div>`;
   const head = t.columns.map(c => `<th class="dbcol">${esc(c)}${
     t.types&&t.types[c]?`<small>${esc(t.types[c].toLowerCase())}</small>`:""}</th>`).join("");
   const body = t.sample.map(r => `<tr>${t.columns.map(c =>
     `<td class="dbcell">${esc(String(r[c]??"").slice(0,120))}</td>`).join("")}</tr>`).join("");
   return `<div class="scrolly"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
-    <div class="meta" style="margin-top:6px">showing ${t.sample.length} of ${t.count} row${t.count===1?"":"s"} (newest first)</div>`;
+    <div class="meta" style="margin-top:6px">показано строк: ${t.sample.length} из ${t.count} (сначала новые)</div>`;
 }
 const DB_DESC = {
-  calendar_events: "events the create_event tool wrote (the flagship task)",
-  facts: "semantic memory — durable facts (Memory ▸ Semantic)",
-  episodes: "episodic memory — dated summaries (Memory ▸ Episodic)",
-  chat_log: "every message, tagged by session_id — consolidation reads from here",
+  calendar_events: "события, записанные инструментом create_event (флагманская задача)",
+  facts: "семантическая память — устойчивые факты (Память ▸ Семантическая)",
+  episodes: "эпизодическая память — датированные резюме (Память ▸ Эпизодическая)",
+  chat_log: "каждое сообщение с тегом session_id — консолидация читает отсюда",
 };
 const QUERY_EXAMPLES = [
   "SELECT role, content FROM chat_log ORDER BY id DESC LIMIT 10",
@@ -380,12 +383,12 @@ const QUERY_EXAMPLES = [
   "SELECT session_id, COUNT(*) FROM chat_log GROUP BY session_id",
 ];
 function dbQueryView(){
-  return `<div class="meta" style="margin-bottom:10px">A read-only SQL console over <code>state.db</code>
-      (the Supabase-editor idea, scoped down). Only <code>SELECT</code> runs — the file is opened read-only,
-      so nothing here can change your data.</div>
+  return `<div class="meta" style="margin-bottom:10px">SQL-консоль только для чтения поверх <code>state.db</code>
+      (идея редактора Supabase, в миниатюре). Выполняется только <code>SELECT</code> — файл открыт в режиме
+      read-only, так что изменить данные отсюда нельзя.</div>
     <textarea class="sqlbox" id="sqlbox" spellcheck="false" onfocus="markEditing()" oninput="markEditing()">${esc(QUERY_EXAMPLES[0])}</textarea>
-    <div style="margin:8px 0"><button class="save" onclick="runQuery()">Run</button>
-      <span class="meta" style="margin-left:12px">try: ${QUERY_EXAMPLES.map(q=>`<span class="qexample" onclick="qFill(this.textContent)">${esc(q)}</span>`).join(" &nbsp; ")}</span></div>
+    <div style="margin:8px 0"><button class="save" onclick="runQuery()">Выполнить</button>
+      <span class="meta" style="margin-left:12px">попробуйте: ${QUERY_EXAMPLES.map(q=>`<span class="qexample" onclick="qFill(this.textContent)">${esc(q)}</span>`).join(" &nbsp; ")}</span></div>
     <div id="qout"></div>`;
 }
 
@@ -440,9 +443,9 @@ function toggleSessMenu(ev){
     const tags = (s.sources||[]).map(src => `<span class="gwtag ${esc(src)}">${esc(src)}</span>`).join("");
     return `<div class="sessitem ${s.id===SESSION?"on":""}" onclick="openConversation('${esc(s.id)}')">
       <div>${esc(s.title||s.id)} ${tags}</div>
-      <div class="sm">${s.messages} msg · ${esc((s.last_at||"").slice(0,16).replace("T"," "))}</div>
+      <div class="sm">сообщений: ${s.messages} · ${esc((s.last_at||"").slice(0,16).replace("T"," "))}</div>
     </div>`;
-  }).join("") : `<div class="sessitem">no past conversations yet</div>`;
+  }).join("") : `<div class="sessitem">прошлых разговоров пока нет</div>`;
   const r = ev.currentTarget.getBoundingClientRect();
   menu.style.top = (r.bottom+6)+"px";
   menu.style.left = Math.max(8, r.right-300)+"px";
@@ -458,14 +461,14 @@ async function runQuery(){
   editing = true;   // keep the 5s refresh from wiping the query + results
   const sql = (document.getElementById("sqlbox")||{}).value || "";
   const out = document.getElementById("qout");
-  out.innerHTML = `<div class="meta">running…</div>`;
+  out.innerHTML = `<div class="meta">выполняется…</div>`;
   const r = await postJSON("/api/query", {sql});
   if (r.error){ out.innerHTML = `<div class="card empty" style="color:var(--bad)">${esc(r.error)}</div>`; return; }
-  if (!r.rows.length){ out.innerHTML = `<div class="card empty">0 rows</div>`; return; }
+  if (!r.rows.length){ out.innerHTML = `<div class="card empty">0 строк</div>`; return; }
   out.innerHTML = `<div class="scrolly"><table><thead><tr>${
     r.columns.map(c=>`<th class="dbcol">${esc(c)}</th>`).join("")}</tr></thead><tbody>${
     r.rows.map(row=>`<tr>${row.map(v=>`<td class="dbcell">${esc(String(v).slice(0,120))}</td>`).join("")}</tr>`).join("")
-    }</tbody></table></div><div class="meta" style="margin-top:6px">${r.rows.length} row(s)</div>`;
+    }</tbody></table></div><div class="meta" style="margin-top:6px">строк: ${r.rows.length}</div>`;
 }
 
 // --- Memory sub-tabs. Memory is the friendly, per-pillar view of what persists;
@@ -473,56 +476,56 @@ async function runQuery(){
 function memOverview(d){
   const s = d.stats;
   const pillars = [
-    ["Semantic","semantic",d.facts.length+" facts","durable, distilled facts about you and your people"],
-    ["Episodic","episodic",d.episodes.length+" episodes","one dated summary per consolidation — stays small on purpose"],
-    ["Procedural","skills",d.skills.length+" skills","SKILL.md files loaded only when relevant — how to act"],
+    ["Семантическая","semantic","фактов: "+d.facts.length,"устойчивые, дистиллированные факты о вас и ваших людях"],
+    ["Эпизодическая","episodic","эпизодов: "+d.episodes.length,"одно датированное резюме на консолидацию — специально остаётся маленькой"],
+    ["Процедурная","skills","навыков: "+d.skills.length,"файлы SKILL.md, загружаемые только когда уместны, — как действовать"],
   ].map(([t,sub,n,desc]) => `<div class="box" style="min-width:0" onclick="location.hash='memory/${sub}'">
       <b>${t} <span class="meta" style="font-weight:400">· ${n}</span></b><span>${desc}</span></div>`).join("");
   return `<div class="card" style="border-color:var(--accent);background:var(--accent-soft)">
-      <b>Memory vs Database — two views of one file.</b>
-      <div class="r">This tab is the curated, per-pillar view of what Waku remembers. The
-      <a class="reveal" onclick="location.hash='database'">Database tab</a> shows the exact same
-      thing as raw SQLite tables (plus the FTS5 keyword index). Same
-      <code>.waku/state.db</code> — different altitude.
-      <br><br>Some assistants (Hermes) keep memory as a single <code>MEMORY.md</code> file. Waku keeps
-      the queryable source in <code>state.db</code> (facts + episodes, FTS5-searchable) <b>and</b> writes a
-      human-readable ${reveal("MEMORY.md","MEMORY.md")} mirror after every turn — so you get both: a real file
-      you can open, backed by a sturdy database.</div></div>
-    <h2>The three pillars</h2>
+      <b>Память vs База данных — два взгляда на один файл.</b>
+      <div class="r">Эта вкладка — курируемый вид по опорам того, что помнит Waku.
+      <a class="reveal" onclick="location.hash='database'">Вкладка «База данных»</a> показывает ровно то же
+      самое в виде сырых таблиц SQLite (плюс ключевой индекс FTS5). Тот же
+      <code>.waku/state.db</code> — другая высота обзора.
+      <br><br>Некоторые ассистенты (Hermes) хранят память одним файлом <code>MEMORY.md</code>. Waku хранит
+      запрашиваемый источник в <code>state.db</code> (факты + эпизоды, с поиском по FTS5) <b>и</b> пишет
+      человекочитаемое зеркало ${reveal("MEMORY.md","MEMORY.md")} после каждого хода — так что у вас и то, и другое:
+      настоящий файл, который можно открыть, подкреплённый надёжной базой данных.</div></div>
+    <h2>Три опоры</h2>
     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${pillars}</div>
-    <h2>Retrieval gate — does this turn even need memory?</h2>${gateSplit(s)}
-    <div class="meta" style="margin-top:8px">A cheap model decides <b>if</b> a turn needs memory at all, before any lookup —
-      this is memory <i>retrieval</i>, the hero decision. (The Ops tab charts the same skip/retrieve
-      numbers as an operational metric; the decision itself is memory's.)</div>
-    <div class="meta" style="margin-top:14px">Files: ${reveal("state.db","state.db")} · ${reveal("MEMORY.md","MEMORY.md")} · ${reveal("SOUL.md","SOUL.md")} · ${reveal("skills","skills/")}</div>`;
+    <h2>Retrieval gate — нужна ли этому ходу память вообще?</h2>${gateSplit(s)}
+    <div class="meta" style="margin-top:8px">Дешёвая модель решает, <b>нужна ли</b> ходу память в принципе, ещё до любого поиска —
+      это и есть <i>retrieval</i> памяти, главное решение. (Во вкладке Ops те же числа skip/retrieve
+      показаны как операционная метрика; само решение принадлежит памяти.)</div>
+    <div class="meta" style="margin-top:14px">Файлы: ${reveal("state.db","state.db")} · ${reveal("MEMORY.md","MEMORY.md")} · ${reveal("SOUL.md","SOUL.md")} · ${reveal("skills","skills/")}</div>`;
 }
 function memSemantic(d){
-  let h = `<div class="meta" style="margin-bottom:12px">Durable facts distilled from what you tell Waku —
-    the smallest, most-reused store. Edit or forget any of them; changes are live next turn.</div>`;
-  h += `<div class="card" style="padding:4px 8px"><table><tr><th>subject</th><th>fact</th><th>source</th><th></th></tr>${
+  let h = `<div class="meta" style="margin-bottom:12px">Устойчивые факты, дистиллированные из того, что вы рассказываете Waku, —
+    самое маленькое и самое переиспользуемое хранилище. Редактируйте или забывайте любой из них; изменения действуют со следующего хода.</div>`;
+  h += `<div class="card" style="padding:4px 8px"><table><tr><th>субъект</th><th>факт</th><th>источник</th><th></th></tr>${
     d.facts.map(f => `<tr id="fact-${f.id}">
       <td><code>${esc(f.subject)}</code></td>
       <td class="fc">${esc(f.content)}</td>
       <td class="meta">${esc(f.source)}</td>
-      <td style="white-space:nowrap"><a class="reveal" onclick="editFact(${f.id})">edit</a> · <a class="reveal del" onclick="delMem('delete_fact',${f.id})">delete</a></td>
+      <td style="white-space:nowrap"><a class="reveal" onclick="editFact(${f.id})">изменить</a> · <a class="reveal del" onclick="delMem('delete_fact',${f.id})">удалить</a></td>
     </tr>`).join("")}</table></div>`;
   return h;
 }
 function memEpisodic(d){
   let h = `<div class="card" style="background:var(--accent-soft);border-color:var(--line2)">
-    <b>Why is this small?</b> <span class="r">Episodic memory holds one <i>distilled</i> summary per
-    consolidation, not every message. The raw, blow-by-blow conversation lives in the
-    <a class="reveal" onclick="location.hash='database/chat_log'"><code>chat_log</code> table</a>
-    (the big one) on the Database tab — episodes are its highlights.</span></div>`;
-  h += `<div class="card" style="padding:4px 8px"><table><tr><th>date</th><th>episode</th><th></th></tr>${
+    <b>Почему здесь мало?</b> <span class="r">Эпизодическая память хранит одно <i>дистиллированное</i> резюме на
+    консолидацию, а не каждое сообщение. Сырой, пошаговый разговор живёт в
+    <a class="reveal" onclick="location.hash='database/chat_log'">таблице <code>chat_log</code></a>
+    (большой) на вкладке «База данных» — эпизоды это его основные моменты.</span></div>`;
+  h += `<div class="card" style="padding:4px 8px"><table><tr><th>дата</th><th>эпизод</th><th></th></tr>${
     d.episodes.map(e => `<tr><td class="meta">${esc(e.happened_at)}</td><td>${esc(e.summary)}</td>
-      <td><a class="reveal del" onclick="delMem('delete_episode',${e.id})">delete</a></td></tr>`).join("")}</table></div>`;
+      <td><a class="reveal del" onclick="delMem('delete_episode',${e.id})">удалить</a></td></tr>`).join("")}</table></div>`;
   return h;
 }
 function memSkills(d){
-  let h = `<div class="meta" style="margin-bottom:12px">Procedural memory — markdown instructions loaded
-    only when a message matches. Add your own three ways: teach Waku in chat (it calls
-    <code>create_skill</code>), edit a skill below, or drop a <code>SKILL.md</code> into ${reveal("skills","the skills folder")}.</div>`;
+  let h = `<div class="meta" style="margin-bottom:12px">Процедурная память — markdown-инструкции, загружаемые
+    только когда сообщение им соответствует. Добавить свои можно тремя способами: научить Waku в чате (он вызовет
+    <code>create_skill</code>), отредактировать навык ниже или положить <code>SKILL.md</code> в ${reveal("skills","папку навыков")}.</div>`;
   h += d.skills.map((sk,i) => {
     const full = `---
 name: ${sk.name}
@@ -532,53 +535,53 @@ description: ${sk.description}
 ${sk.body}`;
     return `<div class="card">
       <div class="u"><code>${esc(sk.name)}</code> <span class="meta" style="font-weight:400">· ${esc(sk.description)}</span>
-        <span class="srcpill ${sk.editable?"":"apple"}" style="margin-left:6px">${sk.editable?"home":"built-in"}</span></div>
+        <span class="srcpill ${sk.editable?"":"apple"}" style="margin-left:6px">${sk.editable?"свой":"встроенный"}</span></div>
       <textarea class="editor" id="sk-${i}" style="min-height:150px;margin-top:8px" data-path="${esc(sk.path)}"
         oninput="dirty('sksave-${i}')" onfocus="markEditing()">${esc(full)}</textarea>
-      <div style="margin-top:8px"><button class="save" id="sksave-${i}" disabled onclick="saveSkill(${i})">Save SKILL.md</button>
+      <div style="margin-top:8px"><button class="save" id="sksave-${i}" disabled onclick="saveSkill(${i})">Сохранить SKILL.md</button>
         <span class="meta" id="skmsg-${i}" style="margin-left:10px">${esc(sk.rel)}</span></div></div>`;
-  }).join("") || `<div class="card empty">no skills loaded</div>`;
+  }).join("") || `<div class="card empty">навыки не загружены</div>`;
   return h;
 }
 function memSoul(d){
-  return `<div class="meta" style="margin-bottom:12px">SOUL.md is Waku's persona — the system prompt it
-    loads every turn. Editing it changes who your Waku is. Changes are live next turn.</div>
+  return `<div class="meta" style="margin-bottom:12px">SOUL.md — это персона Waku, системный промпт, который он
+    загружает каждый ход. Редактируя его, вы меняете, кто ваш Waku. Изменения действуют со следующего хода.</div>
     <div class="card"><textarea id="soul" class="editor" style="min-height:260px"
       oninput="dirty('soul-save')" onfocus="markEditing()">${esc(d.soul||"")}</textarea>
-    <div style="margin-top:8px"><button class="save" id="soul-save" disabled onclick="saveSoul()">Save SOUL.md</button>
+    <div style="margin-top:8px"><button class="save" id="soul-save" disabled onclick="saveSoul()">Сохранить SOUL.md</button>
       <span class="meta" id="soul-msg" style="margin-left:10px"></span></div></div>
-    <div class="meta" style="margin-top:10px">${reveal("SOUL.md","open SOUL.md in your editor")}</div>`;
+    <div class="meta" style="margin-top:10px">${reveal("SOUL.md","открыть SOUL.md в редакторе")}</div>`;
 }
 function memConsolidation(d){
   const distilled = d.facts.filter(f => f.source==="consolidation");
-  let h = `<div class="card"><b>How it works.</b> <span class="r">Every ${d.consolidate_every} exchanges,
-    a cheap model reads the unconsolidated ${"<code>chat_log</code>"} and distills it into durable
-    <b>facts</b> (semantic) plus one <b>episode</b> (episodic). Batching keeps it cheap and gives the
-    summarizer enough context to pick what's worth keeping.</span></div>`;
+  let h = `<div class="card"><b>Как это работает.</b> <span class="r">Каждые ${d.consolidate_every} обменов
+    дешёвая модель читает неконсолидированный ${"<code>chat_log</code>"} и дистиллирует его в устойчивые
+    <b>факты</b> (семантические) плюс один <b>эпизод</b> (эпизодический). Пакетная обработка держит это дешёвым и даёт
+    суммаризатору достаточно контекста, чтобы выбрать, что стоит сохранить.</span></div>`;
   h += `<div class="tiles" style="margin-top:12px">
-    <div class="tile"><b>${d.chat_pending}</b><span>messages queued</span></div>
-    <div class="tile"><b>${d.consolidate_every*2}</b><span>trigger threshold</span></div>
-    <div class="tile"><b>${distilled.length}</b><span>facts from consolidation</span></div>
-    <div class="tile"><b>${d.episodes.length}</b><span>episodes total</span></div></div>`;
-  h += `<h2>Facts it distilled</h2>`;
-  h += table(["subject","fact","when"], distilled.map(f =>
+    <div class="tile"><b>${d.chat_pending}</b><span>сообщений в очереди</span></div>
+    <div class="tile"><b>${d.consolidate_every*2}</b><span>порог запуска</span></div>
+    <div class="tile"><b>${distilled.length}</b><span>фактов из консолидации</span></div>
+    <div class="tile"><b>${d.episodes.length}</b><span>всего эпизодов</span></div></div>`;
+  h += `<h2>Дистиллированные факты</h2>`;
+  h += table(["субъект","факт","когда"], distilled.map(f =>
     `<tr><td><code>${esc(f.subject)}</code></td><td>${esc(f.content)}</td><td class="meta">${esc((f.created_at||"").slice(0,10))}</td></tr>`));
-  h += `<div class="meta" style="margin-top:10px">This is a memory operation, shown here. Each run is also
-    <a class="reveal" onclick="location.hash='ops'">traced</a> (Ops) and can be scored by the judge evals.</div>`;
+  h += `<div class="meta" style="margin-top:10px">Это операция памяти, показанная здесь. Каждый запуск также
+    <a class="reveal" onclick="location.hash='ops'">трейсится</a> (Ops) и может оцениваться judge-эвалами.</div>`;
   return h;
 }
 
 // Tools ▸ Results: the artifacts tool calls produced (kept distinct from the
 // tools themselves — the old tab conflated capability with output).
 function toolsResults(d){
-  let h = `<div class="meta" style="margin-bottom:10px">What tool calls actually wrote. These are results, not the tools.</div>`;
-  h += `<h2>Calendar events <span class="meta" style="font-weight:400">· from create_event</span></h2>`;
-  h += table(["event","start","end","with"], d.calendar.map(e =>
+  let h = `<div class="meta" style="margin-bottom:10px">Что вызовы инструментов реально записали. Это результаты, а не сами инструменты.</div>`;
+  h += `<h2>События календаря <span class="meta" style="font-weight:400">· из create_event</span></h2>`;
+  h += table(["событие","начало","конец","с кем"], d.calendar.map(e =>
     `<tr><td>${esc(e.title)}</td><td class="meta">${esc(e.start)}</td><td class="meta">${esc(e.end)}</td><td>${esc(e.attendees)}</td></tr>`));
-  h += `<div class="meta" style="margin-bottom:16px">also written to <code>calendar.ics</code> — ${reveal("calendar.ics","reveal calendar.ics in Finder")} (double-click to import into Calendar.app)</div>`;
-  h += `<h2>Outbox — drafted messages <span style="font-weight:400;text-transform:none;letter-spacing:0">· ${reveal("outbox","open the outbox folder")}</span></h2>`;
+  h += `<div class="meta" style="margin-bottom:16px">также записано в <code>calendar.ics</code> — ${reveal("calendar.ics","показать calendar.ics в Finder")} (двойной клик импортирует в Calendar.app)</div>`;
+  h += `<h2>Outbox — черновики сообщений <span style="font-weight:400;text-transform:none;letter-spacing:0">· ${reveal("outbox","открыть папку outbox")}</span></h2>`;
   h += d.outbox.length ? d.outbox.map(o=>`<div class="card"><span class="u">${esc(o.name)}</span><div class="r">${esc(o.text)}</div></div>`).join("")
-                       : `<div class="card empty">no drafted messages</div>`;
+                       : `<div class="card empty">черновиков нет</div>`;
   return h;
 }
 // Tools ▸ MCP: external connectors. Shows live status + a copy-paste config so
@@ -586,23 +589,23 @@ function toolsResults(d){
 function toolsMCP(t){
   const m = t.mcp;
   let h = `<div class="card ${m.configured?"":""}" style="border-color:${m.live?"var(--good)":"var(--line2)"}">
-    <b>Model Context Protocol${m.live?" — connected":m.configured?" — configured":" — not set up"}.</b>
-    <div class="r">MCP lets Waku borrow tools from any external server (files, GitHub, a database, …),
-    namespaced <code>&lt;server&gt;_&lt;tool&gt;</code>. ${m.configured
-      ? `Configured servers: ${m.servers.map(s=>`<code>${esc(s)}</code>`).join(" ")}${m.live?"":" — start a chat to connect them."}`
-      : "None configured yet."}</div></div>`;
-  h += `<h2>Connect one (30 seconds)</h2><div class="card">
-    <div class="meta">1 — install the extra: <code>pip install -e '.[mcp]'</code></div>
-    <div class="meta" style="margin-top:6px">2 — create ${reveal("","the .waku folder")}<code>/mcp.json</code>:</div>
+    <b>Model Context Protocol${m.live?" — подключён":m.configured?" — настроен":" — не настроен"}.</b>
+    <div class="r">MCP позволяет Waku заимствовать инструменты любого внешнего сервера (файлы, GitHub, база данных, …),
+    с пространством имён <code>&lt;server&gt;_&lt;tool&gt;</code>. ${m.configured
+      ? `Настроенные серверы: ${m.servers.map(s=>`<code>${esc(s)}</code>`).join(" ")}${m.live?"":" — начните чат, чтобы подключить их."}`
+      : "Пока ничего не настроено."}</div></div>`;
+  h += `<h2>Подключить один (30 секунд)</h2><div class="card">
+    <div class="meta">1 — установите extra: <code>pip install -e '.[mcp]'</code></div>
+    <div class="meta" style="margin-top:6px">2 — создайте ${reveal("","папку .waku")}<code>/mcp.json</code>:</div>
     <pre style="font-family:var(--mono);font-size:11.5px;color:var(--ink2);white-space:pre-wrap;margin-top:8px">{"servers": [
   {"name": "fs", "command": "npx",
    "args": ["-y", "@modelcontextprotocol/server-filesystem", "${esc(D&&D.home||"")}"]}
 ]}</pre>
-    <div class="meta" style="margin-top:8px">3 — restart the dashboard. The server's tools appear above under
-      <a class="reveal" onclick="location.hash='tools/available'">Available ▸ MCP servers</a>, callable in chat.</div></div>`;
-  h += `<div class="meta" style="margin-top:12px">The same pattern scales: any MCP server (yours or a vendor's)
-    plugs in the same way — no code changes to Waku. Skills work the same way — drop a <code>SKILL.md</code>
-    in ${reveal("skills","skills/")}.</div>`;
+    <div class="meta" style="margin-top:8px">3 — перезапустите дашборд. Инструменты сервера появятся выше в разделе
+      <a class="reveal" onclick="location.hash='tools/available'">Доступные ▸ MCP-серверы</a> и будут вызываемы в чате.</div></div>`;
+  h += `<div class="meta" style="margin-top:12px">Та же схема масштабируется: любой MCP-сервер (ваш или вендорский)
+    подключается так же — без изменений кода Waku. Навыки работают так же — положите <code>SKILL.md</code>
+    в ${reveal("skills","skills/")}.</div>`;
   return h;
 }
 
@@ -615,18 +618,18 @@ const VIEWS = {
   // dock (the active thread). No longer a flat stream that duplicates the dock.
   gateway(d){
     const sessions = d.sessions || [];
-    let h = `<div class="meta" style="margin-bottom:14px">Every conversation across every channel —
-      web, phone (Telegram), voice, terminal — answered by the same brain. Click one to open it in the
-      chat dock &rarr;. This is the inbox; the dock is the open thread.</div>`;
+    let h = `<div class="meta" style="margin-bottom:14px">Каждый разговор из каждого канала —
+      web, телефон (Telegram), голос, терминал — обслуживается одним и тем же мозгом. Нажмите на разговор, чтобы открыть его в
+      чат-панели &rarr;. Это входящие; панель справа — открытая ветка.</div>`;
     if (!sessions.length)
-      return h + `<div class="card empty">no conversations yet — say something in the chat dock &rarr;</div>`;
+      return h + `<div class="card empty">разговоров пока нет — напишите что-нибудь в чат-панели &rarr;</div>`;
     h += sessions.map(s => {
       const tags = (s.sources||[]).map(src => `<span class="gwtag ${esc(src)}">${esc(src)}</span>`).join("");
       const on = s.id === SESSION;
       return `<div class="toolcard" style="cursor:pointer${on?';border-color:var(--accent)':''}" onclick="openConversation('${esc(s.id)}')">
         <div class="tn" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
           <span>${esc(s.title||s.id)} ${tags}</span>
-          <span class="meta" style="font-weight:400;white-space:nowrap">${s.messages} msg · ${esc((s.last_at||"").slice(0,16).replace("T"," "))}</span></div>
+          <span class="meta" style="font-weight:400;white-space:nowrap">сообщений: ${s.messages} · ${esc((s.last_at||"").slice(0,16).replace("T"," "))}</span></div>
         <div class="td">${esc(s.last||"")}</div></div>`;
     }).join("");
     return h;
@@ -635,24 +638,24 @@ const VIEWS = {
     const s = d.stats;
     const u = d.usage || {total_cost:0};
     const tiles = [
-        [money(u.total_cost),"spent · all-time","money"],[secs(s.latency_avg),"avg turn",""],
-        [s.turns,"turns",""],[s.tool_calls,"tool calls",""],
-        [d.facts.length,"facts",""],[d.calendar.length,"events",""],
+        [money(u.total_cost),"потрачено · за всё время","money"],[secs(s.latency_avg),"средний ход",""],
+        [s.turns,"ходов",""],[s.tool_calls,"вызовов инструментов",""],
+        [d.facts.length,"фактов",""],[d.calendar.length,"событий",""],
       ].map(([v,l,c])=>`<div class="tile"><b class="${c}">${v}</b><span>${l}</span></div>`).join("");
     return `<div class="tiles">${tiles}</div>
-    <h2>Retrieval gate — the hero decision</h2>${gateSplit(s)}
-    <h2 style="margin-top:26px">Architecture — click any box <span class="arch-status"></span></h2>
+    <h2>Retrieval gate — главное решение</h2>${gateSplit(s)}
+    <h2 style="margin-top:26px">Архитектура — нажмите на любой блок <span class="arch-status"></span></h2>
     ${archSVG(d)}
-    <h2>Latest turn</h2>${d.turns.length?turnCard(d.turns[0]):'<div class="card empty">no turns yet — talk to Waku first</div>'}`;
+    <h2>Последний ход</h2>${d.turns.length?turnCard(d.turns[0]):'<div class="card empty">ходов пока нет — сначала поговорите с Waku</div>'}`;
   },
   loop(d){
-    return d.turns.length ? d.turns.map(turnCard).join("") : `<div class="card empty">no turns yet</div>`;
+    return d.turns.length ? d.turns.map(turnCard).join("") : `<div class="card empty">ходов пока нет</div>`;
   },
   memory(d, sub){
     sub = sub || "overview";
-    const tabs = [["overview","Overview"],["semantic","Semantic",d.facts.length],
-      ["episodic","Episodic",d.episodes.length],["skills","Skills",d.skills.length],
-      ["soul","SOUL"],["consolidation","Consolidation",d.chat_pending]];
+    const tabs = [["overview","Обзор"],["semantic","Семантическая",d.facts.length],
+      ["episodic","Эпизодическая",d.episodes.length],["skills","Навыки",d.skills.length],
+      ["soul","SOUL"],["consolidation","Консолидация",d.chat_pending]];
     let h = subtabBar("memory", tabs, sub);
     if (sub==="semantic") return h + memSemantic(d);
     if (sub==="episodic") return h + memEpisodic(d);
@@ -663,47 +666,47 @@ const VIEWS = {
   },
   settings(d){
     const st = d.settings || {providers:[]};
-    let h = `<div class="card">Current: <b>${esc(st.provider)}</b> · model <code>${esc(st.model)}</code> · gate model <code>${esc(st.small_model)}</code></div>`;
-    h += `<h2>Provider &amp; keys (BYOK)</h2><div class="card">
-      <label class="fld">Provider
-        <select id="set-provider" onfocus="markEditing()">${st.providers.map(p=>`<option value="${p.name}" ${p.name===st.provider?"selected":""}>${p.name} (default ${esc(p.default_model)})</option>`).join("")}</select></label>
-      <label class="fld">Model override <input id="set-model" placeholder="blank = provider default" value="${st.model===st.providers.find(p=>p.name===st.provider)?.default_model?"":esc(st.model)}"></label>
-      <div class="meta" style="margin:10px 0 4px">Keys stay in your local <code>.env</code> — never sent back to this page (only a set/not-set status and the last 4 digits). Leave a field blank to keep the current key.</div>
-      ${st.providers.map(p=>`<label class="fld"><span>${p.name} key <span class="meta">(${p.key_env})</span>
-        ${p.key_set?`<span class="srcpill" style="background:var(--good-soft);color:var(--good)">set ····${esc(p.key_last4)}</span>`
-                   :`<span class="srcpill apple">not set</span>`}</span>
-        <input type="password" data-key="${p.key_env}" placeholder="${p.key_set?"key on file — blank keeps it":"paste key"}"></label>`).join("")}
-      <div style="margin-top:12px"><button class="save" onclick="saveSettings()">Save &amp; switch</button>
+    let h = `<div class="card">Текущий: <b>${esc(st.provider)}</b> · модель <code>${esc(st.model)}</code> · модель gate <code>${esc(st.small_model)}</code></div>`;
+    h += `<h2>Провайдер и ключи (BYOK)</h2><div class="card">
+      <label class="fld">Провайдер
+        <select id="set-provider" onfocus="markEditing()">${st.providers.map(p=>`<option value="${p.name}" ${p.name===st.provider?"selected":""}>${p.name} (по умолчанию ${esc(p.default_model)})</option>`).join("")}</select></label>
+      <label class="fld">Своя модель <input id="set-model" placeholder="пусто = модель провайдера по умолчанию" value="${st.model===st.providers.find(p=>p.name===st.provider)?.default_model?"":esc(st.model)}"></label>
+      <div class="meta" style="margin:10px 0 4px">Ключи остаются в вашем локальном <code>.env</code> — на эту страницу они никогда не отправляются (только статус задан/не задан и последние 4 символа). Оставьте поле пустым, чтобы сохранить текущий ключ.</div>
+      ${st.providers.map(p=>`<label class="fld"><span>${p.name} — ключ <span class="meta">(${p.key_env})</span>
+        ${p.key_set?`<span class="srcpill" style="background:var(--good-soft);color:var(--good)">задан ····${esc(p.key_last4)}</span>`
+                   :`<span class="srcpill apple">не задан</span>`}</span>
+        <input type="password" data-key="${p.key_env}" placeholder="${p.key_set?"ключ сохранён — пусто оставит его":"вставьте ключ"}"></label>`).join("")}
+      <div style="margin-top:12px"><button class="save" onclick="saveSettings()">Сохранить и переключить</button>
         <span class="meta" id="set-msg" style="margin-left:10px"></span></div>
     </div>
-    <h2>Web search key (optional)</h2><div class="card">
-      <div class="meta" style="margin-bottom:8px">A free <a class="reveal" onclick="window.open('https://tavily.com','_blank')">Tavily</a> key makes the <code>search_web</code> tool reliable (the World Cup demo). Stored in your local <code>.env</code>, same as above.</div>
-      <label class="fld"><span>Tavily key <span class="meta">(${esc(st.search_key_env||"TAVILY_API_KEY")})</span>
-        ${st.search_key_set?`<span class="srcpill" style="background:var(--good-soft);color:var(--good)">set ····${esc(st.search_key_last4)}</span>`
-                          :`<span class="srcpill apple">not set</span>`}</span>
-        <input type="password" data-key="TAVILY_API_KEY" placeholder="${st.search_key_set?"key on file — blank keeps it":"paste key"}"></label>
-      <div style="margin-top:12px"><button class="save" onclick="saveSettings()">Save</button>
-        <span class="meta" style="margin-left:10px">reads live — no restart needed for search</span></div>
-      <div class="meta" style="margin-top:10px">Note: running terminal / voice / Telegram gateways keep their old provider until restarted.</div>
+    <h2>Ключ веб-поиска (необязательно)</h2><div class="card">
+      <div class="meta" style="margin-bottom:8px">Бесплатный ключ <a class="reveal" onclick="window.open('https://tavily.com','_blank')">Tavily</a> делает инструмент <code>search_web</code> надёжным (демо с ЧМ по футболу). Хранится в вашем локальном <code>.env</code>, как и выше.</div>
+      <label class="fld"><span>Ключ Tavily <span class="meta">(${esc(st.search_key_env||"TAVILY_API_KEY")})</span>
+        ${st.search_key_set?`<span class="srcpill" style="background:var(--good-soft);color:var(--good)">задан ····${esc(st.search_key_last4)}</span>`
+                          :`<span class="srcpill apple">не задан</span>`}</span>
+        <input type="password" data-key="TAVILY_API_KEY" placeholder="${st.search_key_set?"ключ сохранён — пусто оставит его":"вставьте ключ"}"></label>
+      <div style="margin-top:12px"><button class="save" onclick="saveSettings()">Сохранить</button>
+        <span class="meta" style="margin-left:10px">применяется сразу — перезапуск для поиска не нужен</span></div>
+      <div class="meta" style="margin-top:10px">Примечание: уже запущенные gateway (терминал / голос / Telegram) сохранят старый провайдер до перезапуска.</div>
     </div>`;
     return h;
   },
   tools(d, sub){
     const t = d.tools || {catalog:[], mcp:{configured:false,servers:[],live:false}, apple_on:false};
     sub = sub || "available";
-    const tabs = [["available","Available",t.catalog.length],["results","Results"],
+    const tabs = [["available","Доступные",t.catalog.length],["results","Результаты"],
       ["mcp","MCP",t.mcp.servers.length||null]];
     let h = subtabBar("tools", tabs, sub);
     if (sub === "results") return h + toolsResults(d);
     if (sub === "mcp") return h + toolsMCP(t);
     // Available: what the agent CAN do (grouped by origin), not just what it did.
-    h += `<div class="meta" style="margin-bottom:12px">The capabilities the agent can call this turn.
-      A tool is a name + description the model reads, a JSON schema, and a Python function — that's it.
-      ${t.apple_on?"":"Apple tools are off (set <code>WAKU_APPLE_TOOLS=1</code>). "}Connect more via
+    h += `<div class="meta" style="margin-bottom:12px">Возможности, которые агент может вызвать в этом ходе.
+      Инструмент — это имя + описание, которое читает модель, JSON-схема и Python-функция — и всё.
+      ${t.apple_on?"":"Инструменты Apple выключены (задайте <code>WAKU_APPLE_TOOLS=1</code>). "}Подключите ещё через
       <a class="reveal" onclick="location.hash='tools/mcp'">MCP</a>.</div>`;
-    const SRC = [["flagship","Flagship task — scheduling"],["web","Web search"],
-      ["self-management","Self-management — it edits its own memory"],
-      ["apple","Apple ecosystem"],["mcp","MCP servers"],["other","Other"]];
+    const SRC = [["flagship","Флагманская задача — планирование"],["web","Веб-поиск"],
+      ["self-management","Самоуправление — он редактирует собственную память"],
+      ["apple","Экосистема Apple"],["mcp","MCP-серверы"],["other","Прочее"]];
     SRC.forEach(([key,label]) => {
       const items = t.catalog.filter(c => c.source === key);
       if (!items.length) return;
@@ -714,9 +717,9 @@ const VIEWS = {
     });
     // Roadmap: whiteboard boxes not wired in yet — set expectations, don't over-promise.
     if ((t.planned||[]).length){
-      h += `<h2>Coming soon <span class="meta" style="font-weight:400">· on the architecture chart, not wired in yet (opt in with <code>WAKU_EXPERIMENTAL=1</code>)</span></h2>`;
+      h += `<h2>Скоро <span class="meta" style="font-weight:400">· есть на схеме архитектуры, но ещё не подключено (включите <code>WAKU_EXPERIMENTAL=1</code>)</span></h2>`;
       h += t.planned.map(p => `<div class="toolcard" style="opacity:.7">
-        <div class="tn">${esc(p.name)}<span class="srcpill apple">soon · ${esc(p.box)}</span></div>
+        <div class="tn">${esc(p.name)}<span class="srcpill apple">скоро · ${esc(p.box)}</span></div>
         <div class="td">${esc(p.description)}</div></div>`).join("");
     }
     return h;
@@ -728,113 +731,113 @@ const VIEWS = {
     const db = d.db || {tables:[], all_tables:[], fts:[], size:0, path:""};
     const tables = db.tables || [];
     sub = sub || "overview";
-    const tabs = [["overview","Overview"],
+    const tabs = [["overview","Обзор"],
       ...tables.map(t => [t.name, t.name, t.count]),
-      ["query","SQL console"]];
+      ["query","SQL-консоль"]];
     let h = subtabBar("database", tabs, sub);
     if (sub === "query") return h + dbQueryView();
     if (sub !== "overview"){
       const t = tables.find(x => x.name === sub);
-      if (!t) return h + `<div class="card empty">no such table</div>`;
+      if (!t) return h + `<div class="card empty">нет такой таблицы</div>`;
       return h + `<div class="meta" style="margin-bottom:10px">${DB_DESC[t.name]||""}</div>` + dbTable(t);
     }
     const kb = (db.size/1024).toFixed(1);
     h += `<div class="card" style="border-color:var(--accent);background:var(--accent-soft)">
-      <b>Database vs Memory.</b> <span class="r">This is the raw persistence layer — the literal SQLite
-      tables. The <a class="reveal" onclick="location.hash='memory'">Memory tab</a> is the friendly
-      view of the same rows (facts, episodes, skills, persona). One file, two altitudes. Where Hermes
-      uses a <code>MEMORY.md</code> file, Waku uses these queryable tables — and mirrors them to a
-      readable <code>MEMORY.md</code> too.</span></div>`;
+      <b>База данных vs Память.</b> <span class="r">Это сырой слой хранения — буквальные таблицы
+      SQLite. <a class="reveal" onclick="location.hash='memory'">Вкладка «Память»</a> — дружелюбный
+      вид тех же строк (факты, эпизоды, навыки, персона). Один файл, две высоты обзора. Там, где Hermes
+      использует файл <code>MEMORY.md</code>, Waku использует эти запрашиваемые таблицы — и тоже зеркалит их в
+      читаемый <code>MEMORY.md</code>.</span></div>`;
     h += `<div class="card">
       <div class="u" style="font-family:var(--mono);font-size:12.5px;word-break:break-all">${esc(db.path)}</div>
-      <div class="meta">${kb} KB on disk · SQLite + FTS5 · open it yourself: <code>sqlite3 .waku/state.db</code></div>
-      <div class="meta" style="margin-top:8px">${reveal("state.db","reveal state.db in Finder")} &nbsp;·&nbsp; ${reveal("","open the .waku folder")}</div></div>`;
-    h += `<h2>Tables — click a tab above, or a row here</h2>`;
-    h += table(["table","rows","what it holds"], tables.map(t =>
+      <div class="meta">${kb} КБ на диске · SQLite + FTS5 · откройте сами: <code>sqlite3 .waku/state.db</code></div>
+      <div class="meta" style="margin-top:8px">${reveal("state.db","показать state.db в Finder")} &nbsp;·&nbsp; ${reveal("","открыть папку .waku")}</div></div>`;
+    h += `<h2>Таблицы — выберите вкладку выше или строку здесь</h2>`;
+    h += table(["таблица","строк","что хранит"], tables.map(t =>
       `<tr><td><a class="reveal" onclick="location.hash='database/${esc(t.name)}'"><code>${esc(t.name)}</code></a></td>
         <td class="meta">${t.count}</td><td class="meta">${DB_DESC[t.name]||""}</td></tr>`));
-    h += `<h2>FTS5 — the keyword index</h2><div class="card">The <code>*_fts</code> virtual tables (and their
-      <code>*_fts_data</code>/<code>*_fts_idx</code> shadows) make memory searchable by keyword — no embeddings,
-      no vector DB. This is the "keyword top-k" the retrieval gate queries.
-      <div class="meta" style="margin-top:8px">all ${db.all_tables.length} tables: ${db.all_tables.map(t=>`<code>${esc(t)}</code>`).join(" ")}</div></div>`;
+    h += `<h2>FTS5 — индекс ключевых слов</h2><div class="card">Виртуальные таблицы <code>*_fts</code> (и их
+      тени <code>*_fts_data</code>/<code>*_fts_idx</code>) делают память доступной для поиска по ключевым словам — без эмбеддингов,
+      без векторной БД. Это тот самый «keyword top-k», который запрашивает retrieval gate.
+      <div class="meta" style="margin-top:8px">все таблицы (${db.all_tables.length}): ${db.all_tables.map(t=>`<code>${esc(t)}</code>`).join(" ")}</div></div>`;
     return h;
   },
   ops(d){
     const s = d.stats;
     const u = d.usage || {calls:0,total_in:0,total_out:0,total_cost:0,by_day:[],by_provider:[]};
     let h = `<div class="tiles">${[
-        [money(u.total_cost),"spent · all-time","money"],[u.total_in.toLocaleString(),"tokens in · all-time",""],
-        [u.total_out.toLocaleString(),"tokens out · all-time",""],[u.calls.toLocaleString(),"LLM calls",""],
-        [secs(s.latency_avg),"avg turn",""],[`${s.tool_errors}`,"tool errors",""],
+        [money(u.total_cost),"потрачено · за всё время","money"],[u.total_in.toLocaleString(),"токенов вход · за всё время",""],
+        [u.total_out.toLocaleString(),"токенов выход · за всё время",""],[u.calls.toLocaleString(),"вызовов LLM",""],
+        [secs(s.latency_avg),"средний ход",""],[`${s.tool_errors}`,"ошибок инструментов",""],
       ].map(([v,l,c])=>`<div class="tile"><b class="${c}">${v}</b><span>${l}</span></div>`).join("")}</div>`;
 
-    h += `<h2>Spend <span class="meta" style="font-weight:400">· permanent ledger — survives a demo reset</span></h2>`;
-    h += `<div class="card"><span class="r">Every LLM call's tokens are logged to
-      <code>.waku/usage.jsonl</code> (append-only, never wiped). Dollar cost is estimated from tokens
-      × current pricing — the tokens are the ground truth. ${reveal("usage.jsonl","open usage.jsonl")}</span></div>`;
+    h += `<h2>Расход <span class="meta" style="font-weight:400">· постоянный журнал — переживает сброс демо</span></h2>`;
+    h += `<div class="card"><span class="r">Токены каждого вызова LLM логируются в
+      <code>.waku/usage.jsonl</code> (только добавление, никогда не стирается). Стоимость в долларах оценивается из токенов
+      × текущих цен — токены это истина. ${reveal("usage.jsonl","открыть usage.jsonl")}</span></div>`;
     if ((u.by_provider||[]).length){
-      h += table(["provider","LLM calls","tokens in","tokens out","cost (est)"], u.by_provider.map(p =>
+      h += table(["провайдер","вызовов LLM","токенов вход","токенов выход","стоимость (оценка)"], u.by_provider.map(p =>
         `<tr><td><code>${esc(p.provider)}</code></td><td class="meta">${p.calls}</td>
           <td class="meta">${p.in.toLocaleString()}</td><td class="meta">${p.out.toLocaleString()}</td>
           <td class="meta">${money(p.cost)}</td></tr>`));
     }
     if ((u.by_day||[]).length){
-      h += `<h2>Spend per day</h2>`;
-      h += table(["day","LLM calls","tokens in","tokens out","cost (est)"], u.by_day.map(r =>
+      h += `<h2>Расход по дням</h2>`;
+      h += table(["день","вызовов LLM","токенов вход","токенов выход","стоимость (оценка)"], u.by_day.map(r =>
         `<tr><td class="meta">${esc(r.date)}</td><td class="meta">${r.calls}</td>
           <td class="meta">${r.in.toLocaleString()}</td><td class="meta">${r.out.toLocaleString()}</td>
           <td class="meta">${money(r.cost)}</td></tr>`));
     }
 
-    h += `<h2>Retrieval gate — which turns used memory</h2>${gateSplit(s)}`;
+    h += `<h2>Retrieval gate — какие ходы использовали память</h2>${gateSplit(s)}`;
     const decided = d.turns.filter(t => t.gate);
     if (decided.length){
-      h += `<div class="meta" style="margin:8px 0">The actual decisions (what was skipped vs retrieved), most recent first:</div>`;
-      h += table(["turn","decision","why"], decided.slice(0,10).map(t =>
+      h += `<div class="meta" style="margin:8px 0">Фактические решения (что было пропущено, а что получено), сначала новые:</div>`;
+      h += table(["ход","решение","почему"], decided.slice(0,10).map(t =>
         `<tr><td>${esc((t.user_message||"").slice(0,44))}</td>
           <td><span class="pill ${t.gate.decision==="skip"?"skip":"pass"}">${esc(t.gate.decision)}</span></td>
           <td class="meta">${esc(t.gate.reason||"")}</td></tr>`));
     }
 
-    h += `<h2>Release gate <span class="meta" style="font-weight:400">· the ship/no-ship check</span></h2>`;
-    h += `<div class="card"><span class="r">Before you ship a change (new prompt, swapped model, tuned
-      retrieval), <code>make gate</code> runs both eval suites: deterministic must pass 100%, the judge must
-      clear its threshold. It's manual — you run it — so there's one record per run. The history below grows
-      each time you run it.</span></div>`;
+    h += `<h2>Release gate <span class="meta" style="font-weight:400">· проверка «выпускать / не выпускать»</span></h2>`;
+    h += `<div class="card"><span class="r">Прежде чем выкатить изменение (новый промпт, другая модель, настроенный
+      retrieval), <code>make gate</code> запускает оба набора eval: deterministic должен пройти на 100%, judge должен
+      превысить свой порог. Это вручную — запускаете вы — поэтому на каждый запуск одна запись. История ниже растёт
+      с каждым запуском.</span></div>`;
     h += d.eval_report ? `<div class="card">
         <span class="pill ${d.eval_report.deterministic}">deterministic · ${d.eval_report.deterministic}</span>
         <span class="pill ${d.eval_report.judge==="pass"?"pass":d.eval_report.judge==="fail"?"fail":"skip"}" style="margin-left:8px">llm-judge · ${d.eval_report.judge}</span>
-        <div class="meta">last run ${esc(d.eval_report.ran_at)} — re-run with <code>make gate</code></div></div>`
-      : `<div class="card empty">never run yet — run <code>make gate</code> to populate this</div>`;
+        <div class="meta">последний запуск ${esc(d.eval_report.ran_at)} — повторите с <code>make gate</code></div></div>`
+      : `<div class="card empty">ещё ни разу не запускался — выполните <code>make gate</code>, чтобы заполнить</div>`;
 
     if ((d.eval_history||[]).length){
       const cnt = s => s ? `${s.passed||0} pass · ${s.failed||0} fail` : "—";
-      h += `<h2>Eval history</h2>`;
-      h += table(["when","deterministic","llm-judge","counts"], d.eval_history.map(r =>
+      h += `<h2>История eval</h2>`;
+      h += table(["когда","deterministic","llm-judge","итог"], d.eval_history.map(r =>
         `<tr><td class="meta">${esc((r.ran_at||"").replace("T"," ").slice(0,19))}</td>
          <td><span class="pill ${r.deterministic}">${esc(r.deterministic)}</span></td>
          <td><span class="pill ${r.judge==="pass"?"pass":r.judge==="fail"?"fail":"skip"}">${esc(r.judge)}</span></td>
          <td class="meta">det ${cnt(r.suites&&r.suites.deterministic)} · judge ${cnt(r.suites&&r.suites.judge)}</td></tr>`));
     }
 
-    h += `<h2>Slowest turns</h2>`;
+    h += `<h2>Самые медленные ходы</h2>`;
     const slow = [...d.turns].filter(t=>t.latency_ms!=null).sort((a,b)=>b.latency_ms-a.latency_ms).slice(0,6);
-    h += table(["turn","latency","cost","tools"], slow.map(t =>
+    h += table(["ход","задержка","стоимость","инструменты"], slow.map(t =>
       `<tr><td>${esc((t.user_message||"").slice(0,48))}</td><td class="meta">${secs(t.latency_ms)}</td><td class="meta">${money(t.cost||0)}</td><td class="meta">${(t.tools||[]).map(x=>x.tool).join(", ")||"—"}</td></tr>`));
 
-    h += `<h2>Tracing <span class="meta" style="font-weight:400">· every turn as JSONL, always on</span></h2>`;
-    h += `<div class="card"><span class="r">${s.trace_files} trace file(s) in <code>traces/</code>${
-      d.trace_file?` (newest: <code>${esc(d.trace_file)}</code>)`:""}. ${reveal("traces","open the traces folder")}.
-      A trace is just "what happened, in order" — here are the most recent lines:</span></div>`;
-    h += (d.trace_tail||[]).length ? table(["event","detail","when"], d.trace_tail.map(e =>
+    h += `<h2>Трейсинг <span class="meta" style="font-weight:400">· каждый ход в JSONL, всегда включён</span></h2>`;
+    h += `<div class="card"><span class="r">Файлов трейса в <code>traces/</code>: ${s.trace_files}${
+      d.trace_file?` (новейший: <code>${esc(d.trace_file)}</code>)`:""}. ${reveal("traces","открыть папку traces")}.
+      Трейс — это просто «что произошло, по порядку» — вот самые свежие строки:</span></div>`;
+    h += (d.trace_tail||[]).length ? table(["событие","детали","когда"], d.trace_tail.map(e =>
         `<tr><td><code>${esc(e.type)}</code></td><td class="meta">${esc(String(e.detail).slice(0,60))}</td>
           <td class="meta">${esc((e.ts||"").replace("T"," ").slice(0,19))}</td></tr>`))
-      : `<div class="card empty">no trace lines yet — talk to Waku</div>`;
-    h += `<div class="meta" style="margin-top:8px">Span waterfalls: <code>make trace</code> + <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317</code>.</div>`;
+      : `<div class="card empty">строк трейса пока нет — поговорите с Waku</div>`;
+    h += `<div class="meta" style="margin-top:8px">Водопады спанов: <code>make trace</code> + <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317</code>.</div>`;
 
     if (d.wake_scans.length){
-      h += `<h2>Voice — wake near-misses</h2>`;
-      h += table(["heard","when"], d.wake_scans.map(w =>
+      h += `<h2>Голос — почти-срабатывания wake-слова</h2>`;
+      h += table(["услышано","когда"], d.wake_scans.map(w =>
         `<tr><td>${esc(w.heard)}</td><td class="meta">${esc((w.ts||"").replace("T"," ").slice(0,19))}</td></tr>`));
     }
     return h;
@@ -844,12 +847,12 @@ const VIEWS = {
 // ---- Live harness animation: light up the diagram as a turn flows through,
 // driven by the trace stream so ANY gateway (browser, phone, CLI) triggers it.
 const STAGE = {
-  turn_start:    {nodes:["gateway","wm"],            edges:["e-gw-wm"],                 label:"message in"},
+  turn_start:    {nodes:["gateway","wm"],            edges:["e-gw-wm"],                 label:"сообщение получено"},
   gate:          {nodes:["gate"],                    edges:["e-gate-wm"],               label:"retrieval gate"},
-  llm:           {nodes:["llm"],                     edges:["e-wm-loop"],               label:"agent reasons"},
-  tool:          {nodes:["tools"],                   edges:[],                          label:"tool runs"},
-  turn_end:      {nodes:["reply","trace"],           edges:["e-reply-trace","e-reply-save"], label:"reply"},
-  consolidation: {nodes:["consolidation","semantic"],edges:["e-consol-sem"],            label:"consolidating memory"},
+  llm:           {nodes:["llm"],                     edges:["e-wm-loop"],               label:"агент рассуждает"},
+  tool:          {nodes:["tools"],                   edges:[],                          label:"инструмент выполняется"},
+  turn_end:      {nodes:["reply","trace"],           edges:["e-reply-trace","e-reply-save"], label:"ответ"},
+  consolidation: {nodes:["consolidation","semantic"],edges:["e-consol-sem"],            label:"консолидация памяти"},
 };
 let evCursor = null, evQueue = [], playing = false, animating = false;
 
@@ -889,8 +892,10 @@ async function pollEvents(){
 }
 
 let activeView = null, activeSub = null;
-const TITLES = {chat:"Chat & watch", ops:"LLM Ops",
-                database:"Database — everything Waku stores (state.db)"};
+const TITLES = {overview:"Обзор", gateway:"Gateway", loop:"Loop", memory:"Память",
+                tools:"Инструменты", settings:"Настройки",
+                chat:"Чат и наблюдение", ops:"LLM Ops",
+                database:"База данных — всё, что хранит Waku (state.db)"};
 function render(){
   if (!D) return;
   const [v, subRaw] = (location.hash||"#overview").slice(1).split("/");
@@ -922,7 +927,7 @@ function tickLive(){
   if (!D) return;
   const ago = Math.round((Date.now()-lastFetch)/1000);
   document.getElementById("sub").innerHTML =
-    `<span class="live"><span class="dot"></span>live</span> · updated ${ago}s ago · ${esc(D.home)}`;
+    `<span class="live"><span class="dot"></span>live</span> · обновлено ${ago} с назад · ${esc(D.home)}`;
 }
 async function refresh(){
   try {
@@ -973,13 +978,13 @@ function wireChrome(){
 // ("transcription failed [Errno …]"). WAV is trivially decodable server-side.
 let micCtx = null, micStream = null, micNode = null, micBuf = [], micOn = false;
 const micHint = (msg) => { const i = document.getElementById("dmsg");
-  if (i){ i.placeholder = msg; setTimeout(()=>{ i.placeholder = "Message Waku…"; }, 8000); } };
+  if (i){ i.placeholder = msg; setTimeout(()=>{ i.placeholder = "Сообщение для Waku…"; }, 8000); } };
 
 async function toggleMic(){
   const btn = document.getElementById("mic");
   if (micOn){ await stopMic(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    micHint("voice needs a normal browser tab at localhost:7777 — not the IDE preview pane");
+    micHint("голосу нужна обычная вкладка браузера на localhost:7777 — не панель предпросмотра IDE");
     return;
   }
   try {
@@ -994,8 +999,8 @@ async function toggleMic(){
   } catch(e){
     console.warn("mic error:", e);
     micHint(e && e.name === "NotAllowedError"
-      ? "mic blocked — click the lock icon in the address bar → allow Microphone → reload (macOS: also System Settings ▸ Privacy ▸ Microphone ▸ your browser)"
-      : "mic unavailable: " + (e && e.message || e));
+      ? "микрофон заблокирован — нажмите на замок в адресной строке → разрешите микрофон → перезагрузите страницу (macOS: также Системные настройки ▸ Конфиденциальность ▸ Микрофон ▸ ваш браузер)"
+      : "микрофон недоступен: " + (e && e.message || e));
   }
 }
 
@@ -1007,11 +1012,11 @@ async function stopMic(){
   const rate = micCtx.sampleRate;
   micCtx.close();
   const wav = encodeWAV(micBuf, rate);
-  const hold = input.placeholder; input.placeholder = "transcribing…";
+  const hold = input.placeholder; input.placeholder = "расшифровка…";
   let r; try { r = await (await fetch("/api/voice", {method:"POST", body:wav})).json(); }
   catch(e){ r = {error:String(e)}; }
   input.placeholder = hold;
-  if (r.error){ input.value = ""; micHint("voice: " + r.error); return; }
+  if (r.error){ input.value = ""; micHint("голос: " + r.error); return; }
   if (r.text){ input.value = r.text; input.focus(); }
 }
 
