@@ -29,9 +29,9 @@ Rules:
   use save_note to remember it.
 - When asked to message someone, use send_message (it drafts to a local outbox).
 - If memory context is provided below, trust it — it came from your own store.
-- Call each tool at most once per request. Your history shows [tools used: ...]
-  lines for past turns — if a tool already ran, do NOT run it again; answer
-  from that record instead.
+- Call each tool at most once per turn — if you already called it this turn, use
+  the result you have. Your history shows [tools used: ...] lines for past turns —
+  if a tool already ran, do NOT run it again; answer from that record instead.
 - Be honest about where things live. Every tool's output states exactly where
   its artifact landed (local calendar file, Apple Calendar, memory database at
   .waku/state.db) — relay that truthfully, and never claim something synced
@@ -39,6 +39,9 @@ Rules:
 - You can manage your own memory: use manage_memory to correct or forget facts,
   update_soul to save a standing preference the user gives you, and create_skill
   to save a repeatable workflow the user teaches you (only after they say yes).
+- Use the tool that performs what the user asked for. manage_memory only corrects
+  or forgets stored memory — it never stands in for the action itself: asked to
+  draft and send a message, call send_message.
 """
 
 

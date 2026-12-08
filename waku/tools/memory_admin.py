@@ -51,9 +51,12 @@ def make_manage_memory_tool(memory) -> Tool:
     return Tool(
         name="manage_memory",
         description=(
-            "Search, correct, or delete the user's long-term memory (facts and episodes). "
-            "ALWAYS search first to get the numeric id, then update or delete that id. "
-            "Use when the user says something you remember is wrong or should be forgotten."
+            "Correct or forget something already stored in the user's long-term memory "
+            "(facts and episodes). Use ONLY when the user says a stored memory is wrong or "
+            "should be forgotten. Relevant memory is already injected into your context each "
+            "turn, so do NOT call this to look things up before answering — and never use it "
+            "in place of the tool that performs what the user actually asked for. When you do "
+            "need to edit a fact: search once for its numeric id, then update or delete that id."
         ),
         input_schema={
             "type": "object",
