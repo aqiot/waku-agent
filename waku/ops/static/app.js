@@ -298,7 +298,7 @@ function archSVG(d){
     ${flowLbl(459,157,"действие","middle")}
     ${flow("M336 116 L370 116","","e-wm-loop")}
     ${flow("M538 116 L574 122")}${flowLbl(556,110,"ответ","middle")}
-    ${box(574,100,104,52,"Ответ","→ обратно к вам","loop","","reply")}
+    ${box(574,100,104,52,"Ответ","→ к вам","loop","","reply")}
     <!-- reply loops back to the gateway (next turn), arced between the
          container title and the loop box -->
     <path class="flow" data-edge="e-reply-gw" d="M626 100 C626 26 380 30 96 88" marker-end="url(#arr)"/>
@@ -306,7 +306,7 @@ function archSVG(d){
     <!-- every turn is saved for consolidation: down a clear right lane,
          then left into the consolidation box -->
     <path class="flow dash" data-edge="e-reply-save" d="M644 152 C660 156 660 200 660 600 L614 600" marker-end="url(#arr)"/>
-    ${flowLbl(668,214,"сохранение чатов",'start')}
+    ${flowLbl(652,214,"сохранение чатов",'end')}
 
     <!-- retrieval gate feeding working memory (the hero) -->
     <path class="gate node" data-node="gate" onclick="location.hash='memory/overview'" d="M264 250 L340 296 L264 342 L188 296 Z"/>
@@ -321,9 +321,9 @@ function archSVG(d){
     ${flow("M340 452 L272 344","dash","e-gate-sem")}
     ${flow("M542 452 L286 338","dash","e-gate-epi")}
     ${flowLbl(414,384,"gate читает все три")}
-    ${box(44,452,208,72,"Процедурная","как действовать · SKILL.md · навыков: "+d.skills.length,"memory/skills","","procedural")}
-    ${box(264,452,204,72,"Семантическая · FTS5","устойчивые факты · фактов: "+d.facts.length,"memory/semantic","","semantic")}
-    ${box(480,452,132,72,"Эпизодическая","эпизодов: "+d.episodes.length,"memory/episodic","","episodic")}
+    ${box(36,452,236,72,"Процедурная","как действовать · SKILL.md · навыков: "+d.skills.length,"memory/skills","","procedural")}
+    ${box(284,452,192,72,"Семантическая · FTS5","устойчивые факты · фактов: "+d.facts.length,"memory/semantic","","semantic")}
+    ${box(488,452,132,72,"Эпизодическая","эпизодов: "+d.episodes.length,"memory/episodic","","episodic")}
 
     <!-- consolidation writes back into memory -->
     ${box(44,576,568,52,"Консолидация · каждые обменов: "+d.consolidate_every,"в очереди: "+d.chat_pending+"/"+d.consolidate_every*2+" → дистиллируются в факты","memory/consolidation","","consolidation")}
@@ -336,7 +336,7 @@ function archSVG(d){
     ${flowLbl(752,80,"наблюдает за каждым запуском · улучшает агента",'start')}
     <!-- every turn crosses the gap to feed the trace -->
     <path class="flow" data-edge="e-reply-trace" d="M678 122 C704 120 728 118 752 118" marker-end="url(#arr)"/>
-    ${flowLbl(686,112,"каждый ход")}
+    ${flowLbl(686,112,"все ходы")}
     ${box(752,92,250,50,"Trace","файлов: "+s.trace_files+" · всегда включён","ops","","trace")}
     ${flow("M878 142 L878 156")}
     ${box(752,156,250,50,"Eval","deterministic + judge","ops")}

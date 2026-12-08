@@ -13,6 +13,27 @@ Built for [Sean's AI Stories](https://www.youtube.com/@SeanAIStories).
 - **Watch it think.** A local dashboard lights up every message as it flows through the harness.
 - **Eval built in.** Deterministic tests *and* LLM-as-judge, side by side, with a release gate.
 
+---
+
+## Оригинальный проект (reference)
+
+Этот репозиторий — форк и практическое исследование оригинального
+**[waku-agent](https://github.com/ShenSeanChen/waku-agent)** от
+[Sean's AI Stories](https://www.youtube.com/@SeanAIStories). Вся архитектура —
+harness, agent loop, три столпа памяти, eval-ы и дашборд — придумана и реализована
+автором оригинала; здесь она разбирается и дорабатывается на практике.
+
+- **Оригинальный репозиторий:** [ShenSeanChen/waku-agent](https://github.com/ShenSeanChen/waku-agent)
+- **Видео-разбор кода (20 мин):** [You Can Build Your Own Local AI Agent](https://www.youtube.com/watch?v=rvRyBhILrls&list=PLE9hy4A7ZTmpGq7GHf5tgGFWh2277AeDR&index=42)
+- **YouTube-канал автора:** [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
+
+Что добавлено в этом форке: провайдеры OpenRouter и DeepSeek, русскоязычный
+интерфейс дашборда, дополнительные chat-case eval-ы, правки retrieval gate для
+reasoning-моделей и обзор агентных open-source репозиториев
+([docs/research-agentic-repos.md](docs/research-agentic-repos.md)).
+
+---
+
 ![waku-agent architecture — the whiteboard](docs/architecture-whiteboard.png)
 
 > The system-design whiteboard from the [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
