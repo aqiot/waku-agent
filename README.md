@@ -38,424 +38,427 @@ reasoning-моделей и обзор агентных open-source репози
 
 > The system-design whiteboard from the [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
 > series. For the **code-accurate** version (every box → a file it maps to), see
-> [The whiteboard maps to the code](#the-whiteboard-maps-to-the-code) below.
+> [Схема соответствует коду](#схема-соответствует-коду) below.
 >
 > **▶ Watch the 20-min code walkthrough:** [You Can Build Your Own Local AI Agent](https://www.youtube.com/watch?v=rvRyBhILrls&list=PLE9hy4A7ZTmpGq7GHf5tgGFWh2277AeDR&index=42) — every part of this repo, live: the loop, the memory pillars, the evals, the Telegram gateway, and the "Waku Waku" voice wake word.
 >
 > ---
 
-## Watch & follow
-
-- **Video walkthrough:** [You Can Build Your Own Local AI Agent In 20 Min](https://www.youtube.com/watch?v=rvRyBhILrls&list=PLE9hy4A7ZTmpGq7GHf5tgGFWh2277AeDR&index=42)
-- **YouTube:** [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
-- **X:** [@ShenSeanChen](https://x.com/ShenSeanChen)
-- **LinkedIn:** [shen-sean-chen](https://linkedin.com/in/shen-sean-chen)
-- **Instagram:** [@sean_ai_stories](https://www.instagram.com/sean_ai_stories)
-- **Discord:** [Sean's Discord](https://discord.gg/tvECErKcFr) · [AutoManus Discord](https://discord.gg/5HhcNjCR)
-
-## Support
-
-- ☕️ **Buy me a coffee:** [Cafe Latte](https://buy.stripe.com/5kA176bA895ggog4gh)
-- 🚀 **Launch Full-Stack App Template:** [launch-mvp-stripe-nextjs-supabase](https://github.com/ShenSeanChen/launch-mvp-stripe-nextjs-supabase) — NextJS + Supabase + Stripe, everything you need to ship a SaaS
-- 💻 **My AI startup:** [AutoManus.io](https://automanus.io) — an AI sales lead manager for made-to-order product sales. We embed where conversations happen (WhatsApp, email, web chat) to capture inbound, automate follow-ups, and kill CRM busywork. Pre-seed backed by Character VC.
-
-## Quickstart
+## Быстрый старт
 
 ```bash
 git clone https://github.com/ShenSeanChen/waku-agent && cd waku-agent
-uv venv && uv pip install -e .          # create the env + install the `waku` command
-cp .env.example .env                    # pick a provider, paste ONE key
-uv run waku                             # talk to your Waku in the terminal
-uv run waku dashboard                   # …or the browser cockpit → localhost:7777
+uv venv && uv pip install -e .          # создаём окружение и ставим команду `waku`
+cp .env.example .env                    # выбираем провайдера, вставляем ОДИН ключ
+uv run waku                             # общаемся с Waku в терминале
+uv run waku dashboard                   # …или кабина в браузере → localhost:7777
 ```
 
-`uv run waku …` needs **no venv activation**. Three ways to run it:
+`uv run waku …` **не требует активации venv**. Три способа запуска:
 
-| Command | When |
+| Команда | Когда |
 |---|---|
-| `uv run waku dashboard` | quick start, zero activation (recommended) |
-| `source .venv/bin/activate` → `waku dashboard` | activate once, bare `waku` all session |
-| `uv tool install .` → `waku dashboard` | install `waku` **globally**, forever |
+| `uv run waku dashboard` | быстрый старт, нулевая активация (рекомендуется) |
+| `source .venv/bin/activate` → `waku dashboard` | активировать один раз — дальше голый `waku` всю сессию |
+| `uv tool install .` → `waku dashboard` | установить `waku` **глобально**, навсегда |
 
-`waku` and `waku dashboard` are two doors into the **same** Waku. The dashboard is a tiny web
-server on *your* machine — chat in the browser, that process runs the turn. Nothing leaves your
-laptop. Set `TELEGRAM_BOT_TOKEN` and it starts your bot too. (`make dashboard` works as well.)
+`waku` и `waku dashboard` — две двери в **одного и того же** Waku. Дашборд — это крошечный
+веб-сервер на *вашей* машине: чат в браузере, а ход выполняет тот же процесс. Ничего не
+покидает ноутбук. Задайте `TELEGRAM_BOT_TOKEN` — и запустится ещё и ваш бот. (Команда
+`make dashboard` тоже работает.)
 
-**Now try it.** *"Remember that Alex prefers morning meetings."* Quit. Restart.
-*"Book a catch-up with Alex on Friday."* → it remembers, and books 9am. Your memory is one
-file: `.waku/state.db`.
+**Теперь попробуйте.** *"Запомни, что Алекс предпочитает встречи по утрам."* Выйдите.
+Перезапустите. *"Назначь созвон с Алексом в пятницу."* → он помнит и бронирует 9:00.
+Ваша память — один файл: `.waku/state.db`.
 
-**Use the model you already pay for.** Anthropic (default), OpenAI, Gemini, DeepSeek, Kimi,
-GLM, or OpenRouter (one key, hundreds of hosted models) — set `WAKU_PROVIDER=`, paste the key,
-done. One dialect in the loop; a [~60-line adapter](waku/loop/models.py) handles the rest.
+**Используйте модель, за которую уже платите.** Anthropic (по умолчанию), OpenAI, Gemini,
+DeepSeek, Kimi, GLM или OpenRouter (один ключ — сотни hosted-моделей): задайте
+`WAKU_PROVIDER=`, вставьте ключ — готово. В loop один диалект;
+[адаптер на ~60 строк](waku/loop/models.py) берёт на себя остальное.
 
-## Watch the harness run — the dashboard
+## Смотрите, как работает harness — дашборд
 
 ```bash
-waku dashboard          # starts a local server → http://localhost:7777
+waku dashboard          # поднимает локальный сервер → http://localhost:7777
 ```
 
-A small web server you own (`127.0.0.1`, no cloud). The browser is just the UI — the same
-process runs every turn. This is the fastest way to *get* the system.
+Маленький веб-сервер, которым владеете вы (`127.0.0.1`, без облака). Браузер — только UI;
+каждый ход выполняет тот же процесс. Это самый быстрый способ *понять* систему.
 
-A chat dock sits on every tab. Type or **speak**, and watch it flow through the harness on the
-Overview diagram: gate lights up → loop calls a tool → reply comes back → memory updates. The
-frontend is plain static files. No build step.
+На каждой вкладке есть панель чата. Печатайте или **говорите** — и смотрите, как сообщение
+идёт через harness на диаграмме «Обзор»: загорается gate → loop вызывает инструмент →
+приходит ответ → обновляется память. Фронтенд — просто статические файлы. Без сборки.
 
-Each tab is one pillar, linked to the real files:
+Каждая вкладка — один столп, привязанный к реальным файлам:
 
-| Tab | What you see |
+| Вкладка | Что вы видите |
 |---|---|
-| **Overview** | cost, latency, the gate skip/retrieve split, the clickable architecture map |
-| **Gateway** | one conversation across every channel, each message tagged by source (dashboard / telegram / voice / cli) |
-| **Loop** | every turn with its gate decision, tool calls, tokens, and cost |
-| **Memory** | sub-tabs per pillar — semantic facts, episodes, editable skills + SOUL, consolidation |
-| **Tools** | the agent's available tools (grouped by origin), its results, and MCP connectors |
-| **Data** | a live SQLite browser: per-table tabs, schema, and a read-only SQL console over `state.db` |
-| **Ops** | eval verdict + history, the gate decisions, slowest turns, and inline JSONL traces |
+| **Обзор** | стоимость, задержку, долю skip/retrieve у gate, кликабельную карту архитектуры |
+| **Gateway** | один разговор по всем каналам, каждое сообщение помечено источником (dashboard / telegram / voice / cli) |
+| **Loop** | каждый ход с решением gate, вызовами инструментов, токенами и стоимостью |
+| **Память** | подвкладки по столпам — семантические факты, эпизоды, редактируемые навыки + SOUL, консолидация |
+| **Инструменты** | доступные агенту инструменты (сгруппированы по происхождению), их результаты и MCP-коннекторы |
+| **База данных** | живой браузер SQLite: вкладки по таблицам, схема и read-only SQL-консоль поверх `state.db` |
+| **Ops** | вердикт eval + история, решения gate, самые медленные ходы и встроенные JSONL-трейсы |
 
-The sidebar and chat dock are drag-resizable and hideable, and the chat has *New chat* +
-history like any chat app.
+Сайдбар и панель чата растягиваются мышью и скрываются, а в чате есть *Новый чат* +
+история, как в любом мессенджере.
 
-## Things to try (each shows off a pillar)
+## Что попробовать (каждый пример показывает один столп)
 
-Type these in the chat dock (or `make run`) and watch the dashboard light up:
+Введите это в панель чата (или в `make run`) и смотрите, как загорается дашборд:
 
-| Try this | What it shows | Where to watch |
+| Попробуйте | Что показывает | Где смотреть |
 |---|---|---|
-| *"Schedule a tennis game with Raj this Saturday at 8am"* | the Loop calls a tool (`create_event`) | the **LOOP** box pulses; **Loop** tab shows `iter 2` |
-| *"What's on my calendar today?"* | reading the calendar (`list_events`) | it answers from `state.db`, no made-up events |
-| *"When am I swimming with Sergey?"* then *"what's 12 × 8?"* | the **retrieval gate** — retrieve vs skip | Overview gate bar; **Ops** shows the per-turn decision |
-| *"Remember that Raj prefers evening games"* | memory self-management (`save_note`) | **Memory ▸ Semantic** gains a fact; `MEMORY.md` updates |
-| *"Search for the World Cup games still left to play and add each one to my calendar"* | **multi-tool loop engineering** | **Loop** tab shows `iter 8`: `search_web` × N → `create_event` × N |
-| chat from `make run` **and** the browser | one brain, many gateways | the **Gateway** tab tags each message `cli` / `dashboard` |
+| *"Назначь игру в теннис с Раджем в эту субботу в 8 утра"* | Loop вызывает инструмент (`create_event`) | блок **LOOP** пульсирует; вкладка **Loop** показывает `iter 2` |
+| *"Что у меня сегодня в календаре?"* | чтение календаря (`list_events`) | отвечает из `state.db`, без выдуманных событий |
+| *"Когда я плаваю с Сергеем?"*, затем *"сколько будет 12 × 8?"* | **retrieval gate** — retrieve vs skip | шкала gate в «Обзоре»; **Ops** показывает решение по каждому ходу |
+| *"Запомни, что Радж предпочитает вечерние игры"* | память управляет сама собой (`save_note`) | **Память ▸ Семантическая** получает факт; `MEMORY.md` обновляется |
+| *"Найди оставшиеся матчи чемпионата мира и добавь каждый в мой календарь"* | **инженерия multi-tool loop** | вкладка **Loop** показывает `iter 8`: `search_web` × N → `create_event` × N |
+| чат из `make run` **и** из браузера | один мозг, много gateway | вкладка **Gateway** помечает каждое сообщение `cli` / `dashboard` |
 
-**The money shot** is the World Cup one. In one turn, Waku searches the web a few times, reasons
-over the results, and books every remaining match — **8 loop iterations**, live. Needs a free
-`TAVILY_API_KEY` (paste it in **Settings**). Watch the **LOOP** box pulse per cycle. That's loop
-engineering, on tape.
+**Гвоздь программы** — пример с чемпионатом мира. За один ход Waku несколько раз ищет в
+вебе, рассуждает над результатами и бронирует каждый оставшийся матч — **8 итераций
+loop**, вживую. Нужен бесплатный `TAVILY_API_KEY` (вставьте в **Настройки**). Смотрите,
+как блок **LOOP** пульсирует на каждом цикле. Это loop-инженерия, записанная на ленту.
 
-## How is this different from ChatGPT / Claude Desktop?
+## Чем это отличается от ChatGPT / Claude Desktop?
 
-Those are products you *use*. This is a codebase you *own* — the loop, the memory schema, the
-gate, the eval harness, all yours to read and change. Understand this repo, and you understand
-what the products do under the hood.
+Те — продукты, которыми вы *пользуетесь*. Это — кодовая база, которой вы *владеете*: loop,
+схема памяти, gate, eval-harness — всё ваше, читайте и меняйте. Поймёте этот репозиторий —
+поймёте, что продукты делают под капотом.
 
-Versus the big open-source assistants (OpenClaw, Hermes)? Same architecture, 1/100th the code.
-Products vs. a readable blueprint.
+По сравнению с крупными open-source ассистентами (OpenClaw, Hermes)? Та же архитектура,
+в 100 раз меньше кода. Продукты против читаемого чертежа.
 
-## The whiteboard maps to the code
+## Схема соответствует коду
 
-This diagram renders straight from the README (it's [Mermaid](https://mermaid.js.org/) text, not an
-image — edit it in a PR):
+Эта диаграмма рендерится прямо из README (это текст [Mermaid](https://mermaid.js.org/),
+а не картинка — правьте её в PR):
 
 ```mermaid
 flowchart LR
-  GW["Gateway<br/>cli · telegram · voice · dashboard"] --> WM["Working memory<br/>SOUL.md + memory + history"]
+  GW["Gateway<br/>cli · telegram · voice · dashboard"] --> WM["Рабочая память<br/>SOUL.md + память + история"]
   WM --> LLM
-  subgraph LOOP["The Loop — loop/agent.py"]
-    LLM["LLM"] -->|tool call| TOOLS["Tools<br/>create_event · list_events<br/>search_web · save_note · …"]
-    TOOLS -->|result| LLM
+  subgraph LOOP["Loop — loop/agent.py"]
+    LLM["LLM"] -->|вызов инструмента| TOOLS["Инструменты<br/>create_event · list_events<br/>search_web · save_note · …"]
+    TOOLS -->|результат| LLM
   end
-  LLM -->|reply| REPLY["Reply"] --> GW
-  GATE{{"Retrieval gate<br/>does this turn need memory?"}} -. only if needed .-> WM
-  MEM[("Memory — state.db<br/>SQLite + FTS5<br/>semantic · episodic · procedural")] --> GATE
-  REPLY -. save chat .-> MEM
-  MEM -->|every N chats| CONS["Consolidate → facts"] --> MEM
+  LLM -->|ответ| REPLY["Ответ"] --> GW
+  GATE{{"Retrieval gate<br/>нужна ли память в этом ходу?"}} -. только если нужно .-> WM
+  MEM[("Память — state.db<br/>SQLite + FTS5<br/>семантическая · эпизодическая · процедурная")] --> GATE
+  REPLY -. сохраняет чат .-> MEM
+  MEM -->|каждые N чатов| CONS["Консолидация → факты"] --> MEM
   REPLY --> OPS["LLM Ops<br/>trace → eval → gate → release"]
-  OPS -. improved prompt/config .-> WM
+  OPS -. улучшенный промпт/конфиг .-> WM
   WM -.- WATERMARK["waku-agent · Sean's AI Stories · @ShenSeanChen"]:::wm
   classDef wm fill:none,stroke:none,color:#9aa0aa,font-size:11px;
 ```
 
-> _Architecture of **waku-agent** — built on [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
-> ([@ShenSeanChen](https://github.com/ShenSeanChen)). Code is MIT; **this diagram is licensed CC BY-NC-SA 4.0** —
-> reuse it with credit to the channel, not for commercial resale._
+> _Архитектура **waku-agent** — создана на [Sean's AI Stories](https://www.youtube.com/@SeanAIStories)
+> ([@ShenSeanChen](https://github.com/ShenSeanChen)). Код под MIT; **эта диаграмма — под лицензией CC BY-NC-SA 4.0** —
+> используйте её с указанием канала, не для коммерческой перепродажи._
 
-Every box is one module (full version with every file path: [docs/architecture.md](docs/architecture.md)):
+Каждый блок — один модуль (полная версия со всеми путями к файлам:
+[docs/architecture.md](docs/architecture.md)):
 
-| Diagram box | Module |
+| Блок на схеме | Модуль |
 |---|---|
 | Gateway Interface (CLI / voice / Telegram / web) | [`waku/gateway/`](waku/gateway) |
 | Ephemeral Agent Run → Working Memory | [`waku/runtime/session.py`](waku/runtime/session.py) |
-| The Loop (LLM ↔ tools, end-loop guardrails) | [`waku/loop/agent.py`](waku/loop/agent.py) |
+| Loop (LLM ↔ инструменты, ограничители выхода) | [`waku/loop/agent.py`](waku/loop/agent.py) |
 | Agentic Tools (schedule / note / message) | [`waku/tools/`](waku/tools) |
-| Procedural Memory (SKILL.md, "how to act") | [`waku/memory/procedural/`](waku/memory/procedural) + [`skills/`](skills) |
-| Semantic Memory (durable facts, profile) | [`waku/memory/semantic/`](waku/memory/semantic) |
-| Episodic Memory (dated events, past chats) | [`waku/memory/episodic/`](waku/memory/episodic) |
-| "Should we even retrieve?" gate | [`waku/memory/retrieval_gate.py`](waku/memory/retrieval_gate.py) |
-| Consolidate after N chats → summarizer | [`waku/memory/consolidation.py`](waku/memory/consolidation.py) |
-| Trace (1 trace per run) | [`waku/ops/tracing.py`](waku/ops/tracing.py) |
+| Процедурная память (SKILL.md, «как действовать») | [`waku/memory/procedural/`](waku/memory/procedural) + [`skills/`](skills) |
+| Семантическая память (устойчивые факты, профиль) | [`waku/memory/semantic/`](waku/memory/semantic) |
+| Эпизодическая память (датированные события, прошлые чаты) | [`waku/memory/episodic/`](waku/memory/episodic) |
+| Gate «а нужно ли вообще retrieve?» | [`waku/memory/retrieval_gate.py`](waku/memory/retrieval_gate.py) |
+| Консолидация после N чатов → summarizer | [`waku/memory/consolidation.py`](waku/memory/consolidation.py) |
+| Trace (1 трейс на запуск) | [`waku/ops/tracing.py`](waku/ops/tracing.py) |
 | Eval: deterministic vs LLM-as-judge | [`evals/deterministic/`](evals/deterministic) vs [`evals/judge/`](evals/judge) |
 | Gate → Release | [`waku/ops/release_gate.py`](waku/ops/release_gate.py) |
 
-**A note on `MEMORY.md` vs `state.db`.** Some assistants (e.g. Hermes) keep long-term memory as a
-single `MEMORY.md` markdown file. Waku keeps the *queryable* source in `state.db` (the `facts` and
-`episodes` tables, keyword-searchable via FTS5) **and** regenerates a human-readable
-`.waku/MEMORY.md` mirror after every turn — so you get both: a real file you can open, backed by a
-sturdy database. The dashboard's **Memory** tab is the friendly view; the **Database** tab shows the
-raw `state.db` tables.
+**Заметка про `MEMORY.md` vs `state.db`.** Некоторые ассистенты (например, Hermes) хранят
+долговременную память одним markdown-файлом `MEMORY.md`. Waku хранит *запрашиваемый*
+источник в `state.db` (таблицы `facts` и `episodes`, keyword-поиск через FTS5) **и**
+регенерирует человекочитаемое зеркало `.waku/MEMORY.md` после каждого хода — так вы
+получаете оба: реальный файл, который можно открыть, подкреплённый надёжной базой.
+Вкладка **Память** — дружелюбный вид; вкладка **База данных** показывает сырые таблицы
+`state.db`.
 
-## The Loop — reason → act → repeat
+## Loop — рассуждай → действуй → повторяй
 
-Yes, there's a real agent loop, and it's [~95 lines of plain Python](waku/loop/agent.py) —
-no LangGraph, no hidden control flow:
+Да, тут есть настоящий agent loop, и это
+[~95 строк обычного Python](waku/loop/agent.py) — без LangGraph, без скрытого потока
+управления:
 
 ```
 while not done:
-    response = llm(messages, tools)      # reason
+    response = llm(messages, tools)      # рассуждает
     if response wants tools:
-        results = run(tool_calls)        # act
-        messages += results              # observe
+        results = run(tool_calls)        # действует
+        messages += results              # наблюдает
     else:
-        done                             # reply to the human
+        done                             # отвечает человеку
 ```
 
-Two guardrails end every turn: the model stops asking for tools (natural end), or it hits
-`max_iterations` (hard stop — it never spins forever). That's "loop engineering": the exit
-conditions, the tool round-trip, and feeding results back as working memory.
+Два ограничителя завершают каждый ход: модель перестаёт просить инструменты (естественный
+конец) или упирается в `max_iterations` (жёсткая остановка — вечно крутиться не будет).
+Это и есть «loop-инженерия»: условия выхода, круговой обход инструментов и возврат
+результатов в рабочую память.
 
-**How to show it on camera:**
-1. Type *"schedule a swim with Sergey Saturday at 5pm"* in the chat dock and watch the **LOOP**
-   box on the Overview diagram light up: reason → `create_event` → reason → reply.
-2. Open the **Loop** tab — every turn is listed with its gate decision, each tool call, the
-   **iteration count**, tokens, and dollar cost. A tool-using turn shows `iter 2` (reason,
-   act, then reason again to reply); a plain answer shows `iter 1`.
-3. Open the **Ops** tab (or `.waku/traces/<today>.jsonl`) to read that same turn as raw
-   events in order: `turn_start → gate → llm → tool → llm → turn_end`. That's the loop, on tape.
+**Как показать это на камеру:**
+1. Введите *"назначь заплыв с Сергеем в субботу в 17:00"* в панель чата и смотрите, как
+   блок **LOOP** на диаграмме «Обзор» загорается: рассуждение → `create_event` →
+   рассуждение → ответ.
+2. Откройте вкладку **Loop** — каждый ход указан с решением gate, каждым вызовом
+   инструмента, **числом итераций**, токенами и стоимостью в долларах. Ход с инструментом
+   показывает `iter 2` (рассудил, сделал, рассудил снова, чтобы ответить); обычный ответ —
+   `iter 1`.
+3. Откройте вкладку **Ops** (или `.waku/traces/<today>.jsonl`), чтобы прочитать тот же ход
+   как сырые события по порядку: `turn_start → gate → llm → tool → llm → turn_end`.
+   Это loop, записанный на ленту.
 
-**The multi-tool loop (the money shot).** One tool is a loop; *chaining* tools is where loop
-engineering earns its name. Try:
+**Multi-tool loop (гвоздь программы).** Один инструмент — это loop; *цепочка*
+инструментов — то, за что loop-инженерия получила имя. Попробуйте:
 
-> *"Search for the World Cup games still left to play and add each one to my calendar."*
+> *"Найди оставшиеся матчи чемпионата мира и добавь каждый в мой календарь."*
 
-The agent loops across two tools: [`search_web`](waku/tools/search.py) reads the web, it
-reasons over the results, then calls [`create_event`](waku/tools/calendar.py) once per match —
-several iterations in a single turn. You'll see `iter 4`, `iter 5`… on the Loop tab and the
-LOOP box pulse for each cycle. `search_web` works keyless via DuckDuckGo but that endpoint
-rate-limits bots, so for a clean take set a free `TAVILY_API_KEY` (see [`.env.example`](.env.example)).
+Агент крутится по двум инструментам: [`search_web`](waku/tools/search.py) читает веб, он
+рассуждает над результатами, затем вызывает [`create_event`](waku/tools/calendar.py) по
+разу на матч — несколько итераций в одном ходе. Вы увидите `iter 4`, `iter 5`… на вкладке
+Loop, а блок LOOP пульсирует на каждом цикле. `search_web` работает без ключа через
+DuckDuckGo, но тот endpoint режет ботов по rate-limit, так что для чистого дубля задайте
+бесплатный `TAVILY_API_KEY` (см. [`.env.example`](.env.example)).
 
-## The two hero moments
+## Два hero-момента
 
-**1. The retrieval gate.** Most agents hit their memory store on every turn. That's
-slow, and worse — irrelevant memories bias answers. Here a cheap model first answers
-one question: *does this message need memory at all?* Watch it in the terminal:
+**1. Retrieval gate.** Большинство агентов лезут в хранилище памяти на каждом ходу. Это
+медленно, и хуже того — нерелевантные воспоминания смещают ответы. Здесь дешёвая модель
+сначала отвечает на один вопрос: *нужна ли этому сообщению память вообще?* Смотрите в
+терминале:
 
 ```
-you > what's 2+2?
-  gate · skip — pure math
-you > when am I meeting Alex?
-  gate · retrieve — references user's plans
+you > сколько будет 2+2?
+  gate · skip — чистая математика
+you > когда у меня встреча с Алексом?
+  gate · retrieve — отсылка к планам пользователя
 ```
 
-**2. Deterministic eval vs LLM-as-judge.** *"Did it create the right calendar event?"*
-is a unit test — 0 or 1, no model judges it (`make eval`). *"Was the reply helpful?"*
-is a judged score with a threshold (`make eval-judge`). Conflating the two is the most
-common eval mistake; here they're separate suites you can diff. `make gate` runs both
-as a release gate.
+**2. Deterministic eval против LLM-as-judge.** *«Создал ли он правильное событие в
+календаре?»* — это unit-тест: 0 или 1, никакая модель не судит (`make eval`).
+*«Был ли ответ полезным?»* — оценка судьёй с порогом (`make eval-judge`). Смешение этих
+двух — самая частая ошибка в eval-ах; здесь это отдельные наборы, которые можно diff-ить.
+`make gate` прогоняет оба как release gate.
 
-## Eval, tracing & catching bugs
+## Eval, трейсинг и отлов багов
 
-Three commands, two kinds of eval — the LLM-Ops half of the system:
+Три команды, два вида eval — LLM-Ops половина системы:
 
 ```bash
-make eval          # deterministic: "did the right tool fire?" — 0 or 1, no model judges it
-make eval-judge    # LLM-as-judge: "was the reply helpful?" — a scored %, needs a key
-make gate          # the release gate: deterministic must pass 100%, judge must clear threshold
+make eval          # deterministic: "сработал ли нужный инструмент?" — 0 или 1, без судьи
+make eval-judge    # LLM-as-judge: "был ли ответ полезным?" — оценка в %, нужен ключ
+make gate          # release gate: deterministic обязаны пройти на 100%, judge — выше порога
 ```
 
-Deterministic tests are plain pytest in [`evals/deterministic/`](evals/deterministic); judged
-ones use DeepEval in [`evals/judge/`](evals/judge). Keeping them apart is the whole point —
-conflating "did it do the thing" (a unit test) with "was it any good" (a scored judgement) is
-the most common eval mistake.
+Детерминированные тесты — обычный pytest в [`evals/deterministic/`](evals/deterministic);
+судимые используют DeepEval в [`evals/judge/`](evals/judge). Держать их раздельно — в этом
+весь смысл: смешивать «сделал ли он то, что надо» (unit-тест) с «хорошо ли получилось»
+(оценка судьи) — самая частая ошибка в eval-ах.
 
-**Where the results show:** the terminal, and the dashboard's **Ops** tab — the release-gate
-verdict, an **eval-history** table (one row per `make gate`, so you can see it grow), the actual
-per-turn gate decisions, and the raw traces inline.
+**Где видны результаты:** в терминале и на вкладке **Ops** дашборда — вердикт release
+gate, таблица **eval-history** (одна строка на `make gate`, видно, как она растёт),
+реальные решения gate по ходам и сырые трейсы прямо на странице.
 
-**The bug workflow (this is the discipline you show on camera):** when you catch a bug by using
-the thing live, you fix it AND add a deterministic case so it can never come back. A real example
-from this repo: the agent didn't know the current *time* and asked for it before scheduling
-"in 30 minutes" → fixed in [`session.py`](waku/runtime/session.py), locked forever by
-[`test_working_memory.py`](evals/deterministic/test_working_memory.py). Run `make gate` → green →
-the eval history records the run.
+**Работа с багом (дисциплина, которую показывают на камеру):** поймали баг, пользуясь
+системой вживую, — чините его И добавляете deterministic-кейс, чтобы он никогда не
+вернулся. Реальный пример из этого репозитория: агент не знал текущее *время* и спрашивал
+его перед планированием «через 30 минут» → починено в
+[`session.py`](waku/runtime/session.py), навсегда зафиксировано в
+[`test_working_memory.py`](evals/deterministic/test_working_memory.py). Запустите
+`make gate` → зелёный → история eval-ов записывает прогон.
 
-**Spend is permanent:** every LLM call's tokens are appended to `.waku/usage.jsonl` — an
-append-only ledger that a demo reset never wipes. The **Ops** tab shows the all-time cost, tokens,
-and a per-day / per-provider breakdown (dollar cost is estimated from tokens, which are the ground
-truth). So the number you show on camera is your real running total, not a per-session guess.
+**Расход постоянен:** токены каждого вызова LLM дописываются в `.waku/usage.jsonl` —
+append-only журнал, который сброс демо не затирает. Вкладка **Ops** показывает стоимость
+за всё время, токены и разбивку по дням / провайдерам (долларовая стоимость оценивается из
+токенов — они и есть истина). Так что число, которое вы показываете на камеру, — ваш реальный
+накопленный итог, а не догадка за сессию.
 
-**Tracing is always on:** every turn appends readable lines to `.waku/traces/<date>.jsonl`
-(zero setup) — a trace is just "what happened, in order." For span-waterfall views:
+**Трейсинг всегда включён:** каждый ход дописывает читаемые строки в
+`.waku/traces/<date>.jsonl` (нулевая настройка) — трейс это просто «что произошло, по
+порядку». Для waterfall-видов по спанам:
 
 ```bash
 pip install -e '.[tracing]'
-make trace                                            # Phoenix at localhost:6006
+make trace                                            # Phoenix на localhost:6006
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 make run
 ```
 
-Langfuse cloud speaks the same OTel toggle.
+Langfuse cloud понимает тот же OTel-переключатель.
 
-## Recording a clean demo
+## Запись чистого демо
 
 ```bash
-python scripts/demo_seed.py --yes      # resets .waku to a tidy, curated state (--yes required)
+python scripts/demo_seed.py --yes      # сбрасывает .waku в аккуратное курируемое состояние (--yes обязателен)
 ```
 
-It backs up your current `.waku` first, then seeds a few clean facts, one episode, and one
-event — Sergey's standing **Saturday 5 PM swim**. The chat log and traces start **empty**, so
-when you type live the Loop, traces, and Gateway inbox fill up in front of the viewer. The
-memory/Data/Tools tabs already have tidy content to explain. Edit the seed lists at the top of
-the script to taste.
+Сначала скрипт делает бэкап вашего `.waku`, затем сеет несколько чистых фактов, один
+эпизод и одно событие — постоянный **субботний заплыв Сергея в 17:00**. Лог чата и трейсы
+начинаются **пустыми**, так что когда вы печатаете вживую, Loop, трейсы и inbox Gateway
+заполняются на глазах у зрителя. Вкладки Память/База данных/Инструменты уже имеют
+аккуратное содержимое для объяснений. Списки сидов в начале скрипта правьте под себя.
 
-## Talk to it
+## Поговорите с ним
 
 ```bash
 uv pip install -e '.[voice]'
-waku voice        # hands-free: always-listening for "waku waku"
+waku voice        # hands-free: всегда слушает "waku waku"
 ```
 
-**Hands-free by default.** `waku voice` listens for the wake word **"waku waku"** — a tiny
-Whisper model scans the mic; when it hears the phrase, the big model takes over for your
-command and speaks the reply. Change or disable it:
+**Hands-free по умолчанию.** `waku voice` слушает wake-word **"waku waku"** — крошечная
+модель Whisper сканирует микрофон; услышав фразу, большая модель принимает вашу команду и
+озвучивает ответ. Сменить или отключить:
 
 ```bash
-WAKU_WAKE_WORD="hey waku"  waku voice     # any phrase, no training
-WAKU_WAKE_WORD=""          waku voice     # push-to-talk instead (Enter, speak, Enter)
+WAKU_WAKE_WORD="hey waku"  waku voice     # любая фраза, без обучения
+WAKU_WAKE_WORD=""          waku voice     # push-to-talk вместо этого (Enter, говорите, Enter)
 ```
 
-The matcher is ~15 transparent lines with a deterministic eval; it accepts cross-script
-variants (`"waku waku,わくわく"`). A trained openWakeWord model is the efficient v2 upgrade.
+Матчер — ~15 прозрачных строк с deterministic eval; он принимает кросс-алфавитные
+варианты (`"waku waku,わくわく"`). Обученная модель openWakeWord — эффективный апгрейд v2.
 
-**A beautiful voice.** Out of the box it uses macOS `say` — and Waku auto-picks the nicest
-voice you have, preferring a downloaded Premium/Enhanced one (System Settings ▸ Accessibility
-▸ Spoken Content ▸ System Voice) over the robotic built-ins. For the real neural upgrade,
-install [Kokoro](https://github.com/hexgrad/kokoro) — a fully local, offline British-butler
-voice that's picked up automatically, no env var needed:
+**Красивый голос.** Из коробки используется macOS `say` — и Waku сам выбирает самый
+приятный из имеющихся, предпочитая скачанный Premium/Enhanced (System Settings ▸
+Accessibility ▸ Spoken Content ▸ System Voice) роботизированным встроенным. Для
+настоящего нейросетевого апгрейда поставьте
+[Kokoro](https://github.com/hexgrad/kokoro) — полностью локальный, офлайн голос
+«британский дворецкий», подхватывается автоматически, без переменных окружения:
 
 ```bash
-uv pip install '.[voice-neural]'          # neural Kokoro (bm_george); pulls torch (~2GB)
+uv pip install '.[voice-neural]'          # нейросетевой Kokoro (bm_george); тянет torch (~2GB)
 ```
 
-Override either engine with `WAKU_VOICE` (a `say` voice name, or a Kokoro voice like `bf_emma`).
+Любой движок переопределяется через `WAKU_VOICE` (имя голоса `say` или голос Kokoro вроде
+`bf_emma`).
 
-## Phone to laptop
+## С телефона на ноутбук
 
 ```bash
 pip install -e '.[telegram]'
-# message @BotFather, /newbot, put the token in .env, then:
+# напишите @BotFather, /newbot, положите токен в .env, затем:
 make telegram
 ```
 
-Text your bot from anywhere and your laptop runs the turn — long-polling, so no
-public URL or webhook. Set `TELEGRAM_ALLOWED_USER` to lock it to just you.
+Пишите боту откуда угодно — а ход выполняет ваш ноутбук: long-polling, без публичного
+URL и вебхука. Задайте `TELEGRAM_ALLOWED_USER`, чтобы закрыть доступ для всех, кроме вас.
 
-## Brief me on my week (Apple Calendar + Mail)
+## Брифинг на неделю (Apple Календарь + Почта)
 
 ```bash
-WAKU_APPLE_TOOLS=1 make brief      # macOS; grant the permission prompts once
+WAKU_APPLE_TOOLS=1 make brief      # macOS; один раз выдайте разрешения в диалогах
 ```
 
-Waku reads your **real** Calendar.app (including events invited by email) and
-recent Apple Mail, cross-references your memory, and writes a focus-first briefing
-with clickable `message://` links. Cron it for a morning greeting:
+Waku читает ваш **настоящий** Calendar.app (включая события из приглашений по почте) и
+недавнюю Apple Mail, сверяется с вашей памятью и пишет брифинг с фокусом на главном и
+кликабельными ссылками `message://`. Поставьте в cron для утреннего приветствия:
 
 ```
 30 7 * * *  cd ~/waku-agent && make brief
 ```
 
-It runs through the normal harness, so it animates on the dashboard like any turn.
+Он идёт через обычный harness, так что анимируется на дашборде как любой ход.
 
-## It manages its own memory
+## Он управляет своей памятью сам
 
-The agent has tools to keep itself useful — no black box:
-- **manage_memory** — correct or forget a fact when you say it's wrong.
-- **update_soul** — save a standing preference you give it (lives in `SOUL.md`).
-- **create_skill** — when you teach it a repeatable workflow, it offers to save it
-  as a skill (written to `.waku/skills/`, live the same session).
+У агента есть инструменты, чтобы оставаться полезным — без чёрного ящика:
+- **manage_memory** — исправить или забыть факт, когда вы говорите, что он неверен.
+- **update_soul** — сохранить постоянное предпочтение, которое вы ему дали (живёт в `SOUL.md`).
+- **create_skill** — когда вы учите его повторяемому процессу, он предлагает сохранить его
+  как навык (пишется в `.waku/skills/`, активен в той же сессии).
 
-You can also edit any of this by hand on the dashboard's Memory tab (edit/delete
-facts, rewrite `SOUL.md`) or in Settings (switch provider/model, paste keys — BYOK,
-kept in your local `.env`, never sent to the browser).
+Всё это можно править и руками на вкладке «Память» дашборда (редактировать/удалять факты,
+переписать `SOUL.md`) или в Настройках (сменить провайдера/модель, вставить ключи — BYOK,
+хранятся в вашем локальном `.env`, в браузер не отправляются).
 
-## Connect MCP servers
+## Подключение MCP-серверов
 
 ```bash
 pip install -e '.[mcp]'
 ```
 
-Create `.waku/mcp.json` and any Model Context Protocol server's tools appear to
-the agent, namespaced `<server>_<tool>` (and in the dashboard's Tools ▸ MCP tab):
+Создайте `.waku/mcp.json` — и инструменты любого Model Context Protocol сервера появятся
+у агента с неймспейсом `<server>_<tool>` (и на вкладке Инструменты ▸ MCP дашборда):
 
 ```json
 {"servers": [{"name": "fs", "command": "npx",
   "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]}]}
 ```
 
-**Node-free demo** — a tiny self-contained Python MCP server ships in the repo:
+**Демо без Node** — крошечный самодостаточный Python MCP-сервер идёт в репозитории:
 
 ```bash
-cp examples/mcp.demo.json .waku/mcp.json   # points at examples/mcp_demo_server.py
-make dashboard                               # demo_word_count / demo_reverse_text appear in Tools
+cp examples/mcp.demo.json .waku/mcp.json   # указывает на examples/mcp_demo_server.py
+make dashboard                               # demo_word_count / demo_reverse_text появятся в Инструментах
 ```
 
-Same pattern scales to any server, yours or a vendor's — no changes to Waku's code.
+Тот же паттерн масштабируется на любой сервер, ваш или вендорский, — без изменений в коде
+Waku.
 
-## Add skills — yours or the community's
+## Добавляйте навыки — свои или от сообщества
 
-Skills are procedural memory: markdown instructions loaded only when relevant.
+Навыки — это процедурная память: markdown-инструкции, загружаемые только когда уместны.
 
 ```bash
 python -m waku skill install https://github.com/<someone>/<repo>/blob/main/skills/<skill>/SKILL.md
 ```
 
-**Contribute one — it's just a markdown file.** Copy [`skills/TEMPLATE.md`](skills/TEMPLATE.md),
-PR it into [`skills/community/`](skills/community). CI validates the frontmatter.
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+**Добавьте свой — это просто markdown-файл.** Скопируйте
+[`skills/TEMPLATE.md`](skills/TEMPLATE.md), сделайте PR в
+[`skills/community/`](skills/community). CI проверяет frontmatter.
+См. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Every command
+## Все команды
 
-The `waku` command is installed with the package; the `make` targets are equivalent aliases.
+Команда `waku` ставится вместе с пакетом; цели `make` — эквивалентные алиасы.
 
-| Command | Does |
+| Команда | Что делает |
 |---|---|
-| `waku` | chat in the terminal |
-| `waku dashboard` | the live cockpit at localhost:7777 (+ Telegram if `TELEGRAM_BOT_TOKEN` is set) |
-| `waku voice` | talk to it — hands-free "waku waku" (or push-to-talk) |
-| `waku telegram` | message it from your phone (standalone) |
-| `waku brief` | morning briefing from Calendar + Mail + memory |
-| `make trace` | deep trace waterfalls (Phoenix) at localhost:6006 |
-| `make eval` | deterministic evals (0/1, no judge) |
-| `make eval-judge` | LLM-as-judge evals (scored %) |
-| `make gate` | the release gate — both eval suites must pass |
+| `waku` | чат в терминале |
+| `waku dashboard` | живая кабина на localhost:7777 (+ Telegram, если задан `TELEGRAM_BOT_TOKEN`) |
+| `waku voice` | разговор с ним — hands-free "waku waku" (или push-to-talk) |
+| `waku telegram` | писать ему с телефона (отдельный процесс) |
+| `waku brief` | утренний брифинг из Календаря + Почты + памяти |
+| `make trace` | глубокие waterfall-трейсы (Phoenix) на localhost:6006 |
+| `make eval` | детерминированные eval-ы (0/1, без судьи) |
+| `make eval-judge` | eval-ы LLM-as-judge (оценка в %) |
+| `make gate` | release gate — оба набора eval-ов должны пройти |
 
-## Roadmap — on the whiteboard, coming soon
+## Roadmap — на схеме, скоро
 
-A few boxes on the architecture chart are deliberately **skeletons** (see
-[`waku/tools/experimental.py`](waku/tools/experimental.py)) — the intent is drawn so the
-diagram maps to something, but they're not wired into the loop, so nothing is over-promised.
-They're OFF by default; `WAKU_EXPERIMENTAL=1` registers them (they just report "coming soon"),
-and the dashboard's **Tools** tab lists them under **Coming soon**.
+Несколько блоков на архитектурной схеме — намеренно **скелеты** (см.
+[`waku/tools/experimental.py`](waku/tools/experimental.py)) — намерение нарисовано, чтобы
+диаграмма во что-то указывала, но они не подключены к loop, так что ничего не
+переобещано. Они ВЫКЛЮЧЕНЫ по умолчанию; `WAKU_EXPERIMENTAL=1` регистрирует их (они просто
+отвечают «скоро»), а вкладка **Инструменты** дашборда перечисляет их под **Coming soon**.
 
-| Whiteboard box | Skeleton tool | Why it's a skeleton (not built yet) |
+| Блок на схеме | Инструмент-скелет | Почему скелет (ещё не построен) |
 |---|---|---|
-| Sub-Agents | `delegate_task` | multi-agent coordination — kept out to keep the core single-agent and readable |
-| Terminal tool | `run_command` | needs a real sandbox + safety surface first |
-| Browser tool | `browse_web` | `search_web` already covers read-only lookups; full browsing is more |
-| Cron Job | `schedule_task` | `make brief` + a system cron line already does scheduled runs today |
+| Sub-Agents | `delegate_task` | мультиагентная координация — оставлена снаружи, чтобы ядро оставалось одноагентным и читаемым |
+| Terminal tool | `run_command` | сначала нужен настоящий sandbox + поверхность безопасности |
+| Browser tool | `browse_web` | `search_web` уже покрывает read-only запросы; полный браузинг — больше |
+| Cron Job | `schedule_task` | `make brief` + строка в системном cron уже делают запуски по расписанию сегодня |
 
-The point of a teaching repo is a readable core; these are the natural next tools to add, shown
-as the shape they'll take.
+Смысл учебного репозитория — читаемое ядро; это естественные следующие инструменты,
+показанные в той форме, которую они примут.
 
-## Upgrade paths (when you outgrow the defaults)
+## Пути апгрейда (когда вы перерастёте дефолты)
 
-| Default (zero setup) | Upgrade | How |
+| Дефолт (нулевая настройка) | Апгрейд | Как |
 |---|---|---|
-| SQLite FTS5 keyword memory | Supabase pgvector semantic search | `WAKU_SEMANTIC_STORE=supabase` + [sql/init_supabase.sql](sql/init_supabase.sql) — the exact schema from [launch-rag](https://github.com/ShenSeanChen/launch-rag)/[launch-agentic-rag](https://github.com/ShenSeanChen/launch-agentic-rag) |
-| Mock calendar (ICS + SQLite) | Apple / Google Calendar | `WAKU_APPLE_CALENDAR=1` (macOS), or swap `waku/tools/calendar.py` — the tool schema stays |
-| Hand-built memory pillars | mem0 / Letta / Zep | production frameworks that automate what this repo teaches |
+| SQLite FTS5 keyword-память | Supabase pgvector semantic search | `WAKU_SEMANTIC_STORE=supabase` + [sql/init_supabase.sql](sql/init_supabase.sql) — та самая схема из [launch-rag](https://github.com/ShenSeanChen/launch-rag)/[launch-agentic-rag](https://github.com/ShenSeanChen/launch-agentic-rag) |
+| Мок-календарь (ICS + SQLite) | Apple / Google Calendar | `WAKU_APPLE_CALENDAR=1` (macOS), или подмените `waku/tools/calendar.py` — схема инструмента сохраняется |
+| Ручные столпы памяти | mem0 / Letta / Zep | продакшен-фреймворки, автоматизирующие то, чему учит этот репозиторий |
 
-## Related repos (the building blocks)
+## Связанные репозитории (строительные блоки)
 
 [launch-rag](https://github.com/ShenSeanChen/launch-rag) ·
 [launch-agentic-rag](https://github.com/ShenSeanChen/launch-agentic-rag) ·
@@ -463,11 +466,11 @@ as the shape they'll take.
 [launch-mcp-demo](https://github.com/ShenSeanChen/launch-mcp-demo) ·
 [launch-DeepResearch-Backend](https://github.com/ShenSeanChen/launch-DeepResearch-Backend)
 
-## Community
+## Сообщество
 
-Star the repo, join the [Discord](https://discord.gg/7Ntxzm3eJ), and grab a
-[good first issue](docs/good-first-issues.md) — gateway adapters (WhatsApp, Discord),
-memory backends, and community skills are all designed to be first PRs.
+Поставьте звезду репозиторию, вступайте в [Discord](https://discord.gg/7Ntxzm3eJ) и берите
+[good first issue](docs/good-first-issues.md) — адаптеры gateway (WhatsApp, Discord),
+бэкенды памяти и community-навыки задуманы как первые PR.
 
-MIT — see [LICENSE](LICENSE). Built by [@ShenSeanChen](https://github.com/ShenSeanChen)
+MIT — см. [LICENSE](LICENSE). Создано [@ShenSeanChen](https://github.com/ShenSeanChen)
 ([YouTube](https://www.youtube.com/@SeanAIStories) · [X](https://x.com/ShenSeanChen)).
