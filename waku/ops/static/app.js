@@ -145,7 +145,7 @@ const gateSplit = s => {
   return `<div class="splitbar">
     ${seg("seg-skip", s.gate_skips, "skipped", skipPct)}
     ${seg("seg-ret", s.gate_retrieves, "retrieved", retPct)}
-  </div><div class="meta" style="margin-top:6px">retrieval gate пропустил память в ${skipPct}% ходов — это сэкономленные задержка и смещение</div>`;
+  </div><div class="meta" style="margin-top:6px">retrieval gate не доставал память в ${skipPct}% ходов — так меньше задержка и меньше смещение ответов</div>`;
 };
 
 // --- Chat gateway: type here, watch the harness run (turns kept in memory)
@@ -315,7 +315,7 @@ function archSVG(d){
     ${flow("M264 250 L264 144","dash","e-gate-wm")}${flowLbl(274,196,"только если нужно")}
 
     <!-- MEMORY: grouped section with a direct link from the gate to each pillar -->
-    ${lbl(40,404,"ПАМЯТЬ — три опоры")}
+    ${lbl(40,404,"ПАМЯТЬ — три столпа")}
     <rect class="memgroup" x="28" y="414" width="600" height="128" rx="12"/>
     ${flow("M148 452 L246 336","dash","e-gate-proc")}
     ${flow("M340 452 L272 344","dash","e-gate-sem")}
@@ -326,7 +326,7 @@ function archSVG(d){
     ${box(488,452,132,72,"Эпизодическая","эпизодов: "+d.episodes.length,"memory/episodic","","episodic")}
 
     <!-- consolidation writes back into memory -->
-    ${box(44,576,568,52,"Консолидация · каждые обменов: "+d.consolidate_every,"в очереди: "+d.chat_pending+"/"+d.consolidate_every*2+" → дистиллируются в факты","memory/consolidation","","consolidation")}
+    ${box(44,576,568,52,"Консолидация · каждые "+d.consolidate_every+" обменов","в очереди: "+d.chat_pending+"/"+d.consolidate_every*2+" → дистиллируются в факты","memory/consolidation","","consolidation")}
     ${flow("M340 576 L340 528","","e-consol-sem")}${flowLbl(350,560,"дистилляция")}
 
     <!-- LLM OPS: the offline improvement loop — inside the harness (it all
@@ -336,7 +336,7 @@ function archSVG(d){
     ${flowLbl(752,80,"наблюдает за каждым запуском · улучшает агента",'start')}
     <!-- every turn crosses the gap to feed the trace -->
     <path class="flow" data-edge="e-reply-trace" d="M678 122 C704 120 728 118 752 118" marker-end="url(#arr)"/>
-    ${flowLbl(686,112,"все ходы")}
+    ${flowLbl(686,112,"каждый ход")}
     ${box(752,92,250,50,"Trace","файлов: "+s.trace_files+" · всегда включён","ops","","trace")}
     ${flow("M878 142 L878 156")}
     ${box(752,156,250,50,"Eval","deterministic + judge","ops")}
@@ -483,15 +483,15 @@ function memOverview(d){
       <b>${t} <span class="meta" style="font-weight:400">· ${n}</span></b><span>${desc}</span></div>`).join("");
   return `<div class="card" style="border-color:var(--accent);background:var(--accent-soft)">
       <b>Память vs База данных — два взгляда на один файл.</b>
-      <div class="r">Эта вкладка — курируемый вид по опорам того, что помнит Waku.
+      <div class="r">Эта вкладка — курируемый вид по столпам того, что помнит Waku.
       <a class="reveal" onclick="location.hash='database'">Вкладка «База данных»</a> показывает ровно то же
       самое в виде сырых таблиц SQLite (плюс ключевой индекс FTS5). Тот же
       <code>.waku/state.db</code> — другая высота обзора.
       <br><br>Некоторые ассистенты (Hermes) хранят память одним файлом <code>MEMORY.md</code>. Waku хранит
-      запрашиваемый источник в <code>state.db</code> (факты + эпизоды, с поиском по FTS5) <b>и</b> пишет
+      доступный для запросов источник в <code>state.db</code> (факты + эпизоды, с поиском по FTS5) <b>и</b> пишет
       человекочитаемое зеркало ${reveal("MEMORY.md","MEMORY.md")} после каждого хода — так что у вас и то, и другое:
       настоящий файл, который можно открыть, подкреплённый надёжной базой данных.</div></div>
-    <h2>Три опоры</h2>
+    <h2>Три столпа</h2>
     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${pillars}</div>
     <h2>Retrieval gate — нужна ли этому ходу память вообще?</h2>${gateSplit(s)}
     <div class="meta" style="margin-top:8px">Дешёвая модель решает, <b>нужна ли</b> ходу память в принципе, ещё до любого поиска —
@@ -501,7 +501,7 @@ function memOverview(d){
 }
 function memSemantic(d){
   let h = `<div class="meta" style="margin-bottom:12px">Устойчивые факты, дистиллированные из того, что вы рассказываете Waku, —
-    самое маленькое и самое переиспользуемое хранилище. Редактируйте или забывайте любой из них; изменения действуют со следующего хода.</div>`;
+    самое маленькое хранилище, и к нему обращаются чаще всего. Редактируйте или забывайте любой из них; изменения действуют со следующего хода.</div>`;
   h += `<div class="card" style="padding:4px 8px"><table><tr><th>субъект</th><th>факт</th><th>источник</th><th></th></tr>${
     d.facts.map(f => `<tr id="fact-${f.id}">
       <td><code>${esc(f.subject)}</code></td>
@@ -514,9 +514,9 @@ function memSemantic(d){
 function memEpisodic(d){
   let h = `<div class="card" style="background:var(--accent-soft);border-color:var(--line2)">
     <b>Почему здесь мало?</b> <span class="r">Эпизодическая память хранит одно <i>дистиллированное</i> резюме на
-    консолидацию, а не каждое сообщение. Сырой, пошаговый разговор живёт в
+    консолидацию, а не каждое сообщение. Сырой разговор, сообщение за сообщением, живёт в
     <a class="reveal" onclick="location.hash='database/chat_log'">таблице <code>chat_log</code></a>
-    (большой) на вкладке «База данных» — эпизоды это его основные моменты.</span></div>`;
+    (большой) на вкладке «База данных» — эпизоды — это его основные моменты.</span></div>`;
   h += `<div class="card" style="padding:4px 8px"><table><tr><th>дата</th><th>эпизод</th><th></th></tr>${
     d.episodes.map(e => `<tr><td class="meta">${esc(e.happened_at)}</td><td>${esc(e.summary)}</td>
       <td><a class="reveal del" onclick="delMem('delete_episode',${e.id})">удалить</a></td></tr>`).join("")}</table></div>`;
@@ -746,7 +746,7 @@ const VIEWS = {
       <b>База данных vs Память.</b> <span class="r">Это сырой слой хранения — буквальные таблицы
       SQLite. <a class="reveal" onclick="location.hash='memory'">Вкладка «Память»</a> — дружелюбный
       вид тех же строк (факты, эпизоды, навыки, персона). Один файл, две высоты обзора. Там, где Hermes
-      использует файл <code>MEMORY.md</code>, Waku использует эти запрашиваемые таблицы — и тоже зеркалит их в
+      использует файл <code>MEMORY.md</code>, Waku использует эти таблицы, доступные для запросов, — и тоже зеркалит их в
       читаемый <code>MEMORY.md</code>.</span></div>`;
     h += `<div class="card">
       <div class="u" style="font-family:var(--mono);font-size:12.5px;word-break:break-all">${esc(db.path)}</div>
@@ -774,7 +774,7 @@ const VIEWS = {
     h += `<h2>Расход <span class="meta" style="font-weight:400">· постоянный журнал — переживает сброс демо</span></h2>`;
     h += `<div class="card"><span class="r">Токены каждого вызова LLM логируются в
       <code>.waku/usage.jsonl</code> (только добавление, никогда не стирается). Стоимость в долларах оценивается из токенов
-      × текущих цен — токены это истина. ${reveal("usage.jsonl","открыть usage.jsonl")}</span></div>`;
+      × текущих цен — токены здесь первоисточник. ${reveal("usage.jsonl","открыть usage.jsonl")}</span></div>`;
     if ((u.by_provider||[]).length){
       h += table(["провайдер","вызовов LLM","токенов вход","токенов выход","стоимость (оценка)"], u.by_provider.map(p =>
         `<tr><td><code>${esc(p.provider)}</code></td><td class="meta">${p.calls}</td>
@@ -792,7 +792,7 @@ const VIEWS = {
     h += `<h2>Retrieval gate — какие ходы использовали память</h2>${gateSplit(s)}`;
     const decided = d.turns.filter(t => t.gate);
     if (decided.length){
-      h += `<div class="meta" style="margin:8px 0">Фактические решения (что было пропущено, а что получено), сначала новые:</div>`;
+      h += `<div class="meta" style="margin:8px 0">Фактические решения — где память не доставали (skip), а где извлекали (retrieve), — сначала новые:</div>`;
       h += table(["ход","решение","почему"], decided.slice(0,10).map(t =>
         `<tr><td>${esc((t.user_message||"").slice(0,44))}</td>
           <td><span class="pill ${t.gate.decision==="skip"?"skip":"pass"}">${esc(t.gate.decision)}</span></td>
@@ -813,7 +813,7 @@ const VIEWS = {
     if ((d.eval_history||[]).length){
       const cnt = s => s ? `${s.passed||0} pass · ${s.failed||0} fail` : "—";
       h += `<h2>История eval</h2>`;
-      h += table(["когда","deterministic","llm-judge","итог"], d.eval_history.map(r =>
+      h += table(["когда","deterministic","llm-judge","счёт"], d.eval_history.map(r =>
         `<tr><td class="meta">${esc((r.ran_at||"").replace("T"," ").slice(0,19))}</td>
          <td><span class="pill ${r.deterministic}">${esc(r.deterministic)}</span></td>
          <td><span class="pill ${r.judge==="pass"?"pass":r.judge==="fail"?"fail":"skip"}">${esc(r.judge)}</span></td>
@@ -836,7 +836,7 @@ const VIEWS = {
     h += `<div class="meta" style="margin-top:8px">Водопады спанов: <code>make trace</code> + <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317</code>.</div>`;
 
     if (d.wake_scans.length){
-      h += `<h2>Голос — почти-срабатывания wake-слова</h2>`;
+      h += `<h2>Голос — близкие промахи wake-слова</h2>`;
       h += table(["услышано","когда"], d.wake_scans.map(w =>
         `<tr><td>${esc(w.heard)}</td><td class="meta">${esc((w.ts||"").replace("T"," ").slice(0,19))}</td></tr>`));
     }
