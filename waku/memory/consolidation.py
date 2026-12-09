@@ -58,8 +58,8 @@ def consolidate_if_due(
         )
         text = "".join(b.text for b in response.content if b.type == "text")
         distilled = json.loads(text[text.index("{") : text.rindex("}") + 1])
-    except Exception:
-        return 0  # never lose the log — it stays unconsolidated for next time
+    except Exception:  # noqa: BLE001 — keep the log unconsolidated for next time
+        return 0
 
     for fact in distilled.get("facts", []):
         if fact.get("subject") and fact.get("content"):

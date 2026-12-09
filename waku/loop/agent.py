@@ -17,8 +17,9 @@ End-loop guardrails (the orange box's exit conditions):
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 import anthropic
 
@@ -73,8 +74,8 @@ def run_loop(
                     for delta in s.text_stream:
                         notify("text", {"delta": delta})
                     response = s.get_final_message()
-            except Exception:
-                response = None  # any streaming hiccup → fall back to one call
+            except Exception:  # noqa: BLE001 — any streaming hiccup falls back to one call
+                response = None
         if response is None:
             response = client.messages.create(
                 model=model,

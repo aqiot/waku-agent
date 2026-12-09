@@ -15,10 +15,11 @@ def test_skill_loader_reads_utf8_when_platform_default_cannot(tmp_path, monkeypa
 
     original_read_text = Path.read_text
 
-    def reject_implicit_encoding(path, encoding=None, *args, **kwargs):
+    def reject_implicit_encoding(path, *args, **kwargs):
+        encoding = kwargs.get("encoding", args[0] if args else None)
         if encoding is None:
             raise UnicodeDecodeError("gbk", b"\x94", 0, 1, "illegal multibyte sequence")
-        return original_read_text(path, encoding=encoding, *args, **kwargs)
+        return original_read_text(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "read_text", reject_implicit_encoding)
 

@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import os
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -62,10 +62,10 @@ def chat(message: str) -> dict:
     events: list[dict] = []
     with _agent_lock:
         agent = _get_agent()
-        start = datetime.now(timezone.utc)
+        start = datetime.now(UTC)
         result = agent.respond(message, observer=lambda kind, ev: events.append({"kind": kind, **ev}),
                                source="dashboard")
-        latency_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
+        latency_ms = int((datetime.now(UTC) - start).total_seconds() * 1000)
 
     gate = next((e for e in events if e["kind"] == "gate"), None)
     cons = next((e for e in events if e["kind"] == "consolidation"), None)
@@ -97,9 +97,9 @@ def chat_stream(message: str, emit) -> None:
 
     with _agent_lock:
         agent = _get_agent()
-        start = datetime.now(timezone.utc)
+        start = datetime.now(UTC)
         result = agent.respond(message, observer=observer, source="dashboard", stream=True)
-        latency_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
+        latency_ms = int((datetime.now(UTC) - start).total_seconds() * 1000)
 
     gate = next((e for e in events if e["kind"] == "gate"), None)
     cons = next((e for e in events if e["kind"] == "consolidation"), None)
@@ -250,8 +250,8 @@ def collect() -> dict:
     def pct(p: float) -> int:
         return latencies[min(len(latencies) - 1, int(len(latencies) * p))] if latencies else 0
 
-    from waku.memory.procedural.loader import SkillLoader
     from waku.memory import REPO_SKILLS
+    from waku.memory.procedural.loader import SkillLoader
 
     skills = [{"name": s.name, "description": s.description, "body": s.body,
                "path": str(s.path),
@@ -302,7 +302,7 @@ def collect() -> dict:
     }
 
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "home": str(home.resolve()),
         "provider": settings.provider,
         "model": settings.model or "(provider default)",
@@ -466,7 +466,7 @@ def run_query(payload: dict) -> dict:
     if not sql:
         return {"error": "Type a SELECT query."}
     low = sql.lower()
-    if not (low.startswith("select") or low.startswith("with")):
+    if not low.startswith(("select", "with")):
         return {"error": "Only SELECT (or WITH … SELECT) queries are allowed."}
     if ";" in sql:
         return {"error": "One statement at a time (no semicolons)."}
@@ -511,17 +511,17 @@ def transcribe_audio(raw: bytes) -> dict:
             _whisper = WhisperModel(os.getenv("WAKU_WHISPER_MODEL", "base"), compute_type="int8")
     # the browser sends WAV (PCM) — Whisper/PyAV decode it reliably (WebM/Opus
     # from MediaRecorder often fails to decode).
-    tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-    tmp.write(raw)
-    tmp.close()
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp.write(raw)
+        wav_path = tmp.name
     try:
-        segments, _ = _whisper.transcribe(tmp.name)
+        segments, _ = _whisper.transcribe(wav_path)
         return {"text": " ".join(s.text for s in segments).strip()}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — return the failure, don't crash the request
         return {"error": f"transcription failed: {exc}"}
     finally:
         try:
-            _os.unlink(tmp.name)
+            _os.unlink(wav_path)
         except OSError:
             pass
 
@@ -711,7 +711,7 @@ def apply_settings(payload: dict) -> dict:
             from waku.app import Waku
 
             _agent = Waku(settings=new_settings, conn=conn)
-        except (Exception, SystemExit) as exc:  # get_client raises SystemExit
+        except (Exception, SystemExit) as exc:  # noqa: BLE001 — get_client raises SystemExit
             _agent = old
             return {"error": str(exc)}
     if old is not None:
@@ -749,7 +749,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self):  # noqa: N802 — http.server API
+    def do_GET(self):
         if self.path == "/api/data":
             self._send(json.dumps(collect(), default=str).encode(), "application/json")
         elif self.path.startswith("/api/events"):
@@ -779,7 +779,7 @@ class Handler(BaseHTTPRequestHandler):
                  ".html": "text/html; charset=utf-8"}.get(target.suffix, "application/octet-stream")
         self._send(target.read_bytes(), ctype)
 
-    def do_POST(self):  # noqa: N802 — local write endpoints
+    def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
         # /api/voice takes a raw audio blob, not JSON — handle it first.
         if self.path == "/api/voice":
@@ -807,7 +807,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 chat_stream(message, emit)
-            except Exception as exc:  # surface as a terminal event, don't 500
+            except Exception as exc:  # noqa: BLE001 — surface as a terminal event, don't 500
                 emit("done", {"error": f"{type(exc).__name__}: {exc}"})
             return
         routes = {"/api/chat": None, "/api/memory": memory_action, "/api/settings": apply_settings,
@@ -823,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = chat(message) if message else {"error": "empty message"}
             else:
                 out = routes[self.path](payload)
-        except Exception as exc:  # surface, don't 500 — the browser shows it
+        except Exception as exc:  # noqa: BLE001 — surface, don't 500; the browser shows it
             out = {"error": f"{type(exc).__name__}: {exc}"}
         self._send(json.dumps(out, default=str).encode(), "application/json")
 

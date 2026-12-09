@@ -95,7 +95,7 @@ end tell'''
     )
     try:
         result = subprocess.run(
-            ["osascript", "-e", script], capture_output=True, text=True, timeout=30
+            ["osascript", "-e", script], check=False, capture_output=True, text=True, timeout=30,
         )
     except subprocess.TimeoutExpired:
         return (

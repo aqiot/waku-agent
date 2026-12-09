@@ -69,7 +69,7 @@ class MCPBridge:
                 self._sessions[name] = session
                 tools = (await session.list_tools()).tools
                 listed[name] = [{"name": t.name, "description": t.description, "inputSchema": t.inputSchema} for t in tools]
-            except Exception as exc:  # one bad server shouldn't stop the rest
+            except Exception as exc:  # noqa: BLE001 — one bad server shouldn't stop the rest
                 print(f"MCP server '{name}' failed to connect: {exc}")
         return listed
 
@@ -77,7 +77,7 @@ class MCPBridge:
         try:
             fut = asyncio.run_coroutine_threadsafe(self._acall(server, tool, args), self._loop)
             return fut.result(self.timeout)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — return the failure to the model
             return f"MCP call {server}_{tool} failed: {exc}"
 
     async def _acall(self, server: str, tool: str, args: dict) -> str:
@@ -94,7 +94,7 @@ class MCPBridge:
         if self._stack is not None:
             try:
                 asyncio.run_coroutine_threadsafe(self._stack.aclose(), self._loop).result(10)
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 — shutdown should still stop the loop
+                print(f"MCP shutdown: {exc}")
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(timeout=5)

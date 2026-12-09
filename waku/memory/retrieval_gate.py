@@ -49,5 +49,5 @@ def should_retrieve(
         text = "".join(b.text for b in response.content if b.type == "text")
         decision = json.loads(text[text.index("{") : text.rindex("}") + 1])
         return bool(decision.get("retrieve")), decision.get("query", message), decision.get("reason", "")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — a broken gate must fail open, not block the turn
         return True, message, f"gate failed open ({type(exc).__name__})"

@@ -7,8 +7,9 @@ adapted from launch-agentic-rag's app/agents/tools/registry.py.)
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 
 @dataclass
@@ -45,5 +46,5 @@ class ToolRegistry:
             return f"Error: unknown tool '{name}'"
         try:
             return tool.fn(**args)
-        except Exception as exc:  # surface, don't crash — the model can retry
+        except Exception as exc:  # noqa: BLE001 — surface, don't crash; the model can retry
             return f"Error running {name}: {exc}"

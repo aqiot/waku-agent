@@ -11,7 +11,6 @@ away. What persists lives in waku/memory. Working memory =
 
 from __future__ import annotations
 
-
 from waku.config import Settings
 
 DEFAULT_SOUL = """\

@@ -143,7 +143,7 @@ class OpenAICompatClient:
         max_completion_tokens)."""
         try:
             return self._client.chat.completions.create(**kwargs, **extra)
-        except Exception:
+        except Exception:  # noqa: BLE001 — older endpoints reject max_completion_tokens
             k = dict(kwargs)
             k["max_tokens"] = k.pop("max_completion_tokens", None)
             return self._client.chat.completions.create(**k, **extra)

@@ -63,7 +63,7 @@ def make_tool() -> Tool:
         key = os.getenv("TAVILY_API_KEY") or os.getenv("WAKU_SEARCH_API_KEY")
         try:
             results = _tavily(query, key, max_results) if key else _duckduckgo(query, max_results)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — a blocked search should not crash the turn
             results = None if key else []  # DDG blocked → fall through to the hint below
             if key:
                 return f"Web search failed ({exc}). Answer from what you know, or ask the user."
